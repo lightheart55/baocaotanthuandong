@@ -785,6 +785,9 @@
           <button type="button" class="btn btn-warning btn-block" style="margin-top:12px" id="btn-remind-all" onclick="remindAll()">
             🔔 Nhắc tất cả người chưa nộp (App + Nhóm Zalo)
           </button>
+          <button type="button" class="btn btn-blue btn-block" style="margin-top:12px;display:none" id="btn-send-summary-zalo" onclick="sendSummaryZalo()">
+            📊 Gửi tổng kết kỳ vào nhóm Zalo
+          </button>
         </div>
       </div>
 
@@ -933,6 +936,10 @@
             <label class="toggle"><input type="checkbox" id="zalo-on-finance" checked><span class="toggle-slider"></span></label>
           </div>
 
+          <div style="margin-top:10px;padding:9px 11px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.78rem;color:#475569;line-height:1.5">
+            🕒 <strong>Giờ yên tĩnh tự động:</strong> Bot chỉ chủ động nhắn nhóm từ <strong>07:00–11:29</strong> và <strong>13:30–21:29</strong>. Tin phát sinh giờ nghỉ trưa (11:30–13:29) hoặc ban đêm (21:30–06:59) được gom vào sheet <code>Zalo_HangDoi</code> gửi lại lúc <strong>07:00</strong> hoặc <strong>13:30</strong> kèm giờ thực tế.
+          </div>
+
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
             <button type="button" class="btn btn-primary" onclick="zaloSaveSettingsUI()">💾 Lưu cấu hình Zalo</button>
             <button type="button" class="btn btn-blue" onclick="zaloTestSendUI()">📨 Gửi tin thử</button>
@@ -960,7 +967,7 @@
         <div class="card">
           <div class="card-title">🛠️ Quản trị hệ thống &amp; Dữ liệu</div>
           <div class="grid-2">
-            <button type="button" class="btn btn-ghost" onclick="adminSetupTriggers()">⏰ Cài 9 Triggers (Giữ ấm + Zalo + Tự đồng bộ GSheet)</button>
+            <button type="button" class="btn btn-ghost" onclick="adminSetupTriggers()">⏰ Cài 6 Triggers (Lịch 3 mốc 5p + Giữ ấm + Đồng bộ GSheet)</button>
             <button type="button" class="btn btn-ghost" onclick="adminSyncDocs()">📄 Đồng bộ toàn bộ sang Google Docs</button>
             <button type="button" class="btn btn-ghost" onclick="adminRunBackup()">💾 Backup Google Sheets ngay</button>
             <button type="button" class="btn btn-ghost" onclick="adminRunMigrationV2()">🔄 Cập nhật phân quyền v2</button>
@@ -1164,7 +1171,7 @@ const State = {
 };
 
 const Cache = {
-  KEY: 'tyt_v42_',
+  KEY: 'tyt_v43_',
   TTL: { shell: 10 * 60 * 1000, bundle: 3 * 60 * 1000, periods: 60 * 60 * 1000 },
   get(key) {
     try {
@@ -1216,7 +1223,13 @@ function fmtKyLabelVN(ky, loai) {
   if (/^[A-Za-z]{3}\s+[A-Za-z]{3}\s+\d{1,2}\s+\d{4}/.test(s)) {
     const d = new Date(s);
     if (!isNaN(d.getTime())) {
-      if (loaiUp === 'TUAN') return fmtKyLabelVN(d.getFullYear() + '-W' + Math.ceil((((new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())) - new Date(Date.UTC(d.getFullYear(),0,1)))/86400000)+1)/7), 'TUAN');
+      if (loaiUp === 'TUAN') {
+        const u = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+        u.setUTCDate(u.getUTCDate() + 4 - (u.getUTCDay() || 7));
+        const isoY = u.getUTCFullYear();
+        const wNum = Math.ceil((((u - new Date(Date.UTC(isoY, 0, 1))) / 86400000) + 1) / 7);
+        return fmtKyLabelVN(isoY + '-W' + wNum, 'TUAN');
+      }
       return `Tháng ${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
     }
   }
@@ -1695,7 +1708,7 @@ function switchReportType(type) {
 function isKhoaSo(loai, now) {
   const day = now.getDay(), hour = now.getHours(), date = now.getDate();
   if (loai === 'TUAN')  return !((day === 5 && hour >= 17) || day === 6 || day === 0 || (day === 1 && hour < 12));
-  if (loai === 'THANG') return !(date >= 25 || (date <= 2 && hour < 12));
+  if (loai === 'THANG') return !(date >= 25 || date === 1 || (date === 2 && hour < 12));
   return false;
 }
 
@@ -2324,6 +2337,7 @@ function renderStationStatus(data) {
   const s = data.summary || { daXuLy:0, total:0, dungHan:0, treHan:0, khoaSo:0, chuaNop:0 };
   const pct = s.total ? Math.round((s.daXuLy / s.total) * 100) : 0;
   const kyDisp = data.kyLabel || fmtKyLabelVN(data.kyBaoCao, data.loaiBaoCao);
+  const isLocked = Boolean(data.isLocked);
   document.getElementById('station-summary').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
       <strong style="color:#065f46;font-size:1.05rem">✅ ${s.daXuLy}/${s.total} nhân viên đã nộp (${pct}%)</strong>
@@ -2333,25 +2347,48 @@ function renderStationStatus(data) {
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:0.8rem;font-weight:700">
       <span style="color:#166534">✅ ${s.dungHan} đúng hạn</span>
       <span style="color:#92400e">⚠️ ${s.treHan} trễ</span>
-      <span style="color:#991b1b">🔒 ${s.khoaSo} khoá</span>
+      <span style="color:#991b1b">🔒 ${s.khoaSo} quá hạn</span>
       <span style="color:#475569">⏸ ${s.chuaNop} chưa nộp</span>
-    </div>`;
+    </div>
+    ${isLocked ? `<div style="margin-top:6px;font-size:0.78rem;color:#991b1b;font-weight:600">🔒 Đã khoá sổ${data.lockAtStr ? ' lúc ' + escHtml(data.lockAtStr) : ''} — Người chưa nộp chuyển thành Quá hạn (Không làm)</div>` : ''}`;
 
   document.getElementById('station-list').innerHTML = (data.data || []).map(emp => {
     const initials = emp.name.split(' ').slice(-2).map(w => w[0]).join('').toUpperCase();
-    const submitted = emp.trangThai !== 'CHUA_NOP';
+    const submitted = Boolean(emp.daNop || emp.thoiGianNop);
     const clickAttr = submitted ? `onclick="adminViewEmpReport('${escJs(emp.name)}','${escJs(data.kyBaoCao)}','${escJs(data.loaiBaoCao)}')"` : '';
+    const subText = emp.thoiGianNop ? escHtml(emp.thoiGianNop) : (isLocked ? 'Quá hạn — Không nộp' : 'Chưa nộp kỳ này');
+    const badgeHtml = (!submitted && isLocked) ? '<span class="badge badge-danger">🔒 Quá hạn</span>' : statusBadgeHtml(emp.trangThai);
+    const rightEl = submitted
+      ? '<span style="font-size:0.78rem;color:var(--blue);font-weight:700">Xem</span>'
+      : (isLocked ? '' : `<button type="button" class="btn btn-ghost btn-sm" onclick="event.stopPropagation();remindOne('${escJs(emp.name)}')">🔔 Nhắc</button>`);
     return `
       <div class="item-row ${submitted ? 'clickable' : ''}" ${clickAttr}>
         <div class="avatar-sm">${escHtml(initials)}</div>
         <div style="flex:1;min-width:0">
           <div style="font-weight:700;color:var(--text-primary)">${escHtml(emp.name)}</div>
-          <div style="font-size:0.76rem;color:var(--text-muted)">${emp.thoiGianNop ? escHtml(emp.thoiGianNop) : 'Chưa nộp kỳ này'}</div>
+          <div style="font-size:0.76rem;color:${!submitted && isLocked ? '#991b1b' : 'var(--text-muted)'}">${subText}</div>
         </div>
-        ${statusBadgeHtml(emp.trangThai)}
-        ${!submitted ? `<button type="button" class="btn btn-ghost btn-sm" onclick="event.stopPropagation();remindOne('${escJs(emp.name)}')">🔔 Nhắc</button>` : '<span style="font-size:0.78rem;color:var(--blue);font-weight:700">Xem</span>'}
+        ${badgeHtml}
+        ${rightEl}
       </div>`;
   }).join('');
+
+  const btnRemind = document.getElementById('btn-remind-all');
+  const btnSum    = document.getElementById('btn-send-summary-zalo');
+  if (btnRemind) btnRemind.style.display = (isLocked || s.chuaNop === 0) ? 'none' : '';
+  if (btnSum)    btnSum.style.display    = isLocked ? '' : 'none';
+}
+
+async function sendSummaryZalo() {
+  const loai = document.getElementById('admin-loai')?.value || 'TUAN';
+  const ky   = document.getElementById('admin-ky-sel')?.value || '';
+  const btn  = document.getElementById('btn-send-summary-zalo');
+  if (btn) { btn.classList.add('btn-loading'); btn.disabled = true; }
+  try {
+    const res = await GAS.call('adminSendSummaryZalo', State.token, loai, ky);
+    showToast(res.message || 'Xong!', res.success ? 'success' : 'error', 4500);
+  } catch { showToast('Lỗi gửi tổng kết Zalo.', 'error'); }
+  finally { if (btn) { btn.classList.remove('btn-loading'); btn.disabled = false; } }
 }
 
 async function adminViewEmpReport(tenNV, ky, loai) {
@@ -2753,7 +2790,7 @@ function renderAdminStatsChart(data) {
       datasets: [
         { label: 'Đúng hạn', data: data.map(d => d.dungHan), backgroundColor: '#10b981', borderRadius: 4 },
         { label: 'Trễ hạn',  data: data.map(d => d.treHan),  backgroundColor: '#f59e0b', borderRadius: 4 },
-        { label: 'Khoá sổ',  data: data.map(d => d.khoaSo),  backgroundColor: '#ef4444', borderRadius: 4 }
+        { label: 'Quá hạn',  data: data.map(d => d.khoaSo),  backgroundColor: '#ef4444', borderRadius: 4 }
       ]
     },
     options: {
@@ -2796,7 +2833,7 @@ function renderAdminStatsTable(data, summary) {
 function exportStatsCSV() {
   const data = State.adminStatsData?.data;
   if (!data?.length) { showToast('Chưa có dữ liệu.', 'warning'); return; }
-  const rows = [['Nhân viên','Đúng hạn','Trễ hạn','Khoá sổ','Tổng'].join(',')];
+  const rows = [['Nhân viên','Đúng hạn','Trễ hạn','Quá hạn / Khoá sổ','Tổng kỳ'].join(',')];
   data.forEach(d => rows.push(['"' + d.name.replace(/"/g,'""') + '"', d.dungHan, d.treHan, d.khoaSo, d.total].join(',')));
   const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
