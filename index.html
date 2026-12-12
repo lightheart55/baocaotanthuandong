@@ -941,6 +941,22 @@
           </div>
         </div>
 
+        <!-- ZALO BOT COMMANDS CARD (SYNCED WITH GSheet ZaloBot_Lenh) -->
+        <div class="card">
+          <div class="section-header" style="flex-wrap:wrap">
+            <div class="card-title" style="margin-bottom:0">💬 Quản trị câu lệnh Bot (tab ZaloBot_Lenh)</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <a id="zalo-sheet-link" href="https://docs.google.com/spreadsheets/d/1Pnf65pRgLj03NGwsPgzmOrYyBM-IAf02569bKQlpxhA/edit" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">📊 Mở GSheet</a>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="zaloReloadCommandsUI()">🔄 Nạp lại từ Sheet</button>
+              <button type="button" class="btn btn-purple btn-sm" onclick="openZaloCmdModal()">➕ Thêm lệnh</button>
+            </div>
+          </div>
+          <div class="alert-info" style="margin-top:8px;font-size:0.8rem">
+            Bạn có thể sửa trực tiếp trên tab <strong>ZaloBot_Lenh</strong> trong Google Sheet hoặc bấm <strong>➕ Thêm lệnh / Sửa</strong> ngay tại đây. Nếu sửa trên Sheet xong, bấm <strong>🔄 Nạp lại từ Sheet</strong> (hoặc nhắn <code>@Bot ĐYT TTĐ làm mới</code> trong nhóm) để áp dụng tức thì.
+          </div>
+          <div id="zalo-cmds-list"></div>
+        </div>
+
         <div class="card">
           <div class="card-title">🛠️ Quản trị hệ thống &amp; Dữ liệu</div>
           <div class="grid-2">
@@ -2502,7 +2518,126 @@ async function loadZaloStatusUI() {
     } else {
       lcBox.style.display = 'none';
     }
+    if (res.sheetUrl) {
+      const sl = document.getElementById('zalo-sheet-link');
+      if (sl) sl.href = res.sheetUrl;
+    }
+    State.zaloCommands = res.commands || [];
+    renderZaloCommandsUI();
   } catch (e) { box.textContent = 'Không tải được trạng thái Zalo Bot.'; }
+}
+
+const _ZALO_ACT_LABELS = {
+  TINH_HINH:    '📊 Xem ai đã/chưa nộp',
+  HAN_NOP:      '📅 Xem hạn nộp & link',
+  THONG_KE:     '📈 Thống kê đúng hạn',
+  GIAO_BAN:     '📋 Biên bản giao ban',
+  THONG_BAO:    '🔔 Thông báo mới nhất',
+  TRA_LOI_TEXT: '📝 Trả lời văn bản tự soạn'
+};
+
+function renderZaloCommandsUI() {
+  const el = document.getElementById('zalo-cmds-list');
+  if (!el) return;
+  const cmds = State.zaloCommands || [];
+  if (!cmds.length) { el.innerHTML = '<div class="empty-state">Chưa có câu lệnh nào.</div>'; return; }
+  el.innerHTML = cmds.map((c, idx) => `
+    <div class="item-row" style="align-items:flex-start">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;color:var(--text-primary)">🔑 ${escHtml(c.tuKhoa)}</div>
+        <div style="font-size:0.78rem;color:var(--purple);font-weight:700;margin-top:2px">${escHtml(_ZALO_ACT_LABELS[c.hanhDong] || c.hanhDong)}</div>
+        ${c.moTaMenu ? `<div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">Menu: ${escHtml(c.moTaMenu)}</div>` : '<div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px">(Ẩn khỏi menu gợi ý)</div>'}
+        ${c.noiDung ? `<div style="font-size:0.79rem;color:var(--text-secondary);background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 8px;margin-top:5px;white-space:pre-wrap">${escHtml(c.noiDung)}</div>` : ''}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
+        <span class="badge ${c.enabled ? 'badge-success' : 'badge-muted'}">${c.enabled ? 'Đang bật' : 'Đang tắt'}</span>
+        <div style="display:flex;gap:4px">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="openZaloCmdModal(${idx})">Sửa</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="zaloDeleteCmdUI(${c.rowIndex})">Xoá</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function openZaloCmdModal(idx) {
+  const c = (typeof idx === 'number') ? State.zaloCommands?.[idx] : null;
+  const isEdit = Boolean(c);
+  const actOpts = Object.keys(_ZALO_ACT_LABELS).map(k =>
+    `<option value="${k}" ${(c?.hanhDong || 'TRA_LOI_TEXT') === k ? 'selected' : ''}>${escHtml(_ZALO_ACT_LABELS[k])}</option>`
+  ).join('');
+  openModal(`
+    <div class="modal-title">${isEdit ? '✏️ Sửa câu lệnh Bot' : '➕ Thêm câu lệnh Bot mới'}</div>
+    <div class="form-group">
+      <label class="form-label">Từ khóa kích hoạt (cách nhau bởi dấu phẩy) <span style="color:var(--danger)">*</span></label>
+      <input type="text" id="zcmd-kw" class="form-control" value="${escHtml(c?.tuKhoa || '')}" placeholder="VD: lich truc, truc tuan">
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Kiểu xử lý</label>
+        <select id="zcmd-act" class="form-control" onchange="document.getElementById('zcmd-txt-wrap').style.display=this.value==='TRA_LOI_TEXT'?'':'none'">${actOpts}</select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Trạng thái</label>
+        <select id="zcmd-on" class="form-control">
+          <option value="BAT" ${c?.enabled !== false ? 'selected' : ''}>🟢 Bật</option>
+          <option value="TAT" ${c?.enabled === false ? 'selected' : ''}>⚪ Tắt</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" id="zcmd-txt-wrap" style="${(c?.hanhDong || 'TRA_LOI_TEXT') === 'TRA_LOI_TEXT' ? '' : 'display:none'}">
+      <label class="form-label">Nội dung Bot trả lời (hỗ trợ biến: <code>{nguoi_hoi}</code>, <code>{ky_tuan}</code>, <code>{ky_thang}</code>, <code>{link_app}</code>, <code>{chua_nop_tuan}</code>)</label>
+      <textarea id="zcmd-txt" class="form-control" rows="4" placeholder="Nhập nội dung Bot sẽ trả lời...">${escHtml(c?.noiDung || '')}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mô tả trong Menu chào (để trống nếu muốn ẩn lệnh khỏi menu)</label>
+      <input type="text" id="zcmd-desc" class="form-control" value="${escHtml(c?.moTaMenu || '')}" placeholder="VD: Xem lịch trực tuần">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" onclick="closeModal()">Huỷ</button>
+      <button type="button" class="btn btn-primary" onclick="zaloSaveCmdSubmit(${c?.rowIndex || 0})">💾 Lưu lệnh</button>
+    </div>`);
+}
+
+async function zaloSaveCmdSubmit(rowIndex) {
+  const tuKhoa   = document.getElementById('zcmd-kw').value.trim();
+  const hanhDong = document.getElementById('zcmd-act').value;
+  const batTat   = document.getElementById('zcmd-on').value;
+  const noiDung  = document.getElementById('zcmd-txt').value.trim();
+  const moTaMenu = document.getElementById('zcmd-desc').value.trim();
+  if (!tuKhoa) { showToast('Vui lòng nhập từ khóa.', 'warning'); return; }
+  if (hanhDong === 'TRA_LOI_TEXT' && !noiDung) { showToast('Vui lòng nhập nội dung trả lời.', 'warning'); return; }
+  try {
+    const res = await GAS.call('zaloSaveCommand', State.token, { rowIndex, tuKhoa, hanhDong, batTat, noiDung, moTaMenu });
+    if (res.success) {
+      closeModal();
+      State.zaloCommands = res.commands || [];
+      renderZaloCommandsUI();
+      showToast(res.message, 'success');
+    } else showToast(res.message, 'error');
+  } catch { showToast('Lỗi lưu câu lệnh.', 'error'); }
+}
+
+async function zaloDeleteCmdUI(rowIndex) {
+  if (!confirm('Xoá câu lệnh ở dòng ' + rowIndex + ' trên Google Sheet?')) return;
+  try {
+    const res = await GAS.call('zaloDeleteCommand', State.token, rowIndex);
+    if (res.success) {
+      State.zaloCommands = res.commands || [];
+      renderZaloCommandsUI();
+      showToast(res.message, 'success');
+    } else showToast(res.message, 'error');
+  } catch { showToast('Lỗi xoá lệnh.', 'error'); }
+}
+
+async function zaloReloadCommandsUI() {
+  try {
+    const res = await GAS.call('zaloReloadCommands', State.token);
+    if (res.success) {
+      State.zaloCommands = res.commands || [];
+      renderZaloCommandsUI();
+      showToast(res.message, 'success');
+    } else showToast(res.message, 'error');
+  } catch { showToast('Lỗi nạp lại lệnh.', 'error'); }
 }
 
 function zaloUseLastChat() {
