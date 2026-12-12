@@ -1,36 +1,34 @@
-// Service Worker cho PWA Wrapper - Báo Cáo TYT
-const CACHE_NAME = 'tyt-pwa-wrapper-v2';
-const urlsToCache = [
+// Service Worker cho Báo Cáo TYT Tân Thuận Đông v4.0
+const CACHE_NAME = 'tyt-bao-cao-v4';
+const SHELL_URLS = [
   './',
   './index.html',
   './manifest.json'
 ];
 
-// Cài đặt: cache các file wrapper
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
+    caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_URLS)).catch(() => {})
   );
 });
 
-// Kích hoạt: xóa cache cũ
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames
-          .filter(name => name !== CACHE_NAME)
-          .map(name => caches.delete(name))
-      );
-    }).then(() => self.clients.claim())
+    caches.keys().then(names =>
+      Promise.all(names.filter(n => n !== CACHE_NAME).map(n => caches.delete(n)))
+    ).then(() => self.clients.claim())
   );
 });
 
-// Fetch: luôn ưu tiên network, fallback cache cho wrapper
 self.addEventListener('fetch', event => {
-  // Bỏ qua các request tới Google Apps Script (để GAS tự xử lý)
-  if (event.request.url.includes('script.google.com')) {
+  const url = event.request.url;
+  if (
+    event.request.method !== 'GET' ||
+    url.includes('script.google.com') ||
+    url.includes('googleusercontent.com') ||
+    url.includes('/api/')
+  ) {
     return;
   }
 
@@ -38,18 +36,16 @@ self.addEventListener('fetch', event => {
     fetch(event.request)
       .then(response => {
         if (response && response.status === 200 && response.type === 'basic') {
-          const responseToCache = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseToCache));
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
         }
         return response;
       })
-      .catch(() => {
-        return caches.match(event.request).then(cached => {
+      .catch(() =>
+        caches.match(event.request).then(cached => {
           if (cached) return cached;
-          if (event.request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
-        });
-      })
+          if (event.request.mode === 'navigate') return caches.match('./index.html');
+        })
+      )
   );
 });
