@@ -1,5 +1,5 @@
-// Service Worker cho Báo Cáo TYT Tân Thuận Đông v4.4
-const CACHE_NAME = 'tyt-bao-cao-v44';
+// Service Worker cho Báo Cáo TYT Tân Thuận Đông v4.5
+const CACHE_NAME = 'tyt-bao-cao-v45';
 const SHELL_URLS = [
   './',
   './index.html',

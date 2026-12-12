@@ -994,6 +994,61 @@
           </div>
         </div>
 
+        <!-- GEMINI CHẤM ĐIỂM & PHÒNG CHẤM THỬ (KHÔNG GỬI ZALO) -->
+        <div class="card">
+          <div class="card-title">📊 Chấm điểm chất lượng báo cáo (Gemini + So trùng)</div>
+          <div class="box-emerald" style="margin-bottom:10px">
+            <div id="gemini-status-box" style="font-size:0.83rem;color:#065f46;line-height:1.5">
+              Đang kiểm tra trạng thái kết nối Gemini...
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group" style="margin-bottom:8px">
+              <label class="form-label">Model chấm điểm ưu tiên</label>
+              <select id="gemini-model" class="form-control">
+                <option value="gemini-3.8-flash">Gemini 3.8 Flash (Thông minh nhất + Tự dự phòng 3.5)</option>
+                <option value="gemini-3.5-flash">Gemini 3.5 Flash (Nhanh &amp; Ổn định cao)</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (Siêu nhanh)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:8px">
+              <label class="form-label">Đổi Gemini API Key mới (tùy chọn)</label>
+              <input type="password" id="gemini-api-key" class="form-control" placeholder="Dán vào đây nếu cần thay key mới...">
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="adminSaveGeminiUI()">💾 Lưu cấu hình chấm điểm</button>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+          <div style="font-weight:800;color:var(--text-primary);margin-bottom:6px">🧪 Phòng chấm thử (Chỉ xem tại đây — KHÔNG gửi ra nhóm Zalo thật)</div>
+          <div class="grid-2">
+            <div class="form-group" style="margin-bottom:8px">
+              <label class="form-label">Tên nhân viên thử nghiệm</label>
+              <select id="test-emp-nv" class="form-control"><option value="Nhân viên thử nghiệm">-- Thử nghiệm chung --</option></select>
+            </div>
+            <div class="form-group" style="margin-bottom:8px">
+              <label class="form-label">Kỳ đối chiếu trùng lặp</label>
+              <select id="test-loai" class="form-control">
+                <option value="TUAN">📅 Tuần hiện tại</option>
+                <option value="THANG">📆 Tháng hiện tại</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:8px">
+            <label class="form-label">Nội dung công việc thử nghiệm</label>
+            <textarea id="test-nd" class="form-control" rows="4" placeholder="Dán thử nội dung báo cáo..."></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:8px">
+            <label class="form-label">Phương hướng thử nghiệm</label>
+            <textarea id="test-ph" class="form-control" rows="2" placeholder="Dán thử phương hướng..."></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestSample('BAD')">📝 Mẫu chưa đạt</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestSample('GOOD')">✅ Mẫu đạt chuẩn</button>
+            <button type="button" class="btn btn-blue btn-sm" id="btn-test-score" onclick="adminRunScoreTestUI()">🧪 Chấm thử ngay</button>
+          </div>
+          <div id="test-score-result" style="display:none;margin-top:10px"></div>
+        </div>
+
         <!-- ZALO BOT COMMANDS CARD (SYNCED WITH GSheet ZaloBot_Lenh) -->
         <div class="card">
           <div class="section-header" style="flex-wrap:wrap">
@@ -1180,11 +1235,11 @@ const _READ_ONLY_FNS = new Set([
   'getAvailablePeriods', 'getMyCurrentStatus', 'getMyReports', 'getReportDetail',
   'adminGetReportDetail', 'getPersonalStats', 'getAllEmployeesStatus', 'getStatsAll',
   'getChatMessages', 'meetingList', 'financeMyFiles', 'financeListFiles',
-  'financeGetMonths', 'financeGetFolderLink', 'reportGetFiles', 'zaloGetStatus', 'adminGetLeaveAndHolidays'
+  'financeGetMonths', 'financeGetFolderLink', 'reportGetFiles', 'zaloGetStatus', 'adminGetLeaveAndHolidays', 'adminGetGeminiConfig'
 ]);
 
 const _UPLOAD_FNS = new Set([
-  'reportUploadFile', 'financeUpload', 'meetingCreate', 'meetingUpdate', 'syncBaoCaoToDocs'
+  'reportUploadFile', 'financeUpload', 'meetingCreate', 'meetingUpdate', 'syncBaoCaoToDocs', 'submitReport', 'adminTestScoreReport'
 ]);
 
 const GAS = {
@@ -1256,7 +1311,7 @@ const State = {
 };
 
 const Cache = {
-  KEY: 'tyt_v44_',
+  KEY: 'tyt_v45_',
   TTL: { shell: 10 * 60 * 1000, bundle: 3 * 60 * 1000, periods: 60 * 60 * 1000 },
   get(key) {
     try {
@@ -1446,7 +1501,7 @@ function _enterAdminStation()   { populateAdminKy(); loadStationStatus(); }
 function _enterAdminBroadcast() { renderAdminNotifList(); }
 function _enterAdminLoiNhan()   { populateAdminNvDropdown(); loadCurrentMsg(); }
 function _enterAdminDocs()      { renderAdminDocsList(); }
-function _enterAdminConfig()    { renderAdminConfig(); loadZaloStatusUI(); loadLeaveAndHolidaysUI(); }
+function _enterAdminConfig()    { renderAdminConfig(); loadZaloStatusUI(); loadLeaveAndHolidaysUI(); loadGeminiConfigUI(); }
 function _enterAdminStats()     { loadAdminStats(); }
 function _enterAdminNhanVien()  { loadEmployeeList(); loadLeaveAndHolidaysUI(); }
 
@@ -2093,9 +2148,15 @@ function _renderReportDetailModal(detail, ky, empName, loai) {
       <div class="form-label">${lbl}</div>
       <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:0.88rem;line-height:1.55;white-space:pre-wrap;color:var(--text-primary)">${escHtml(txt)}</div>
     </div>` : '';
+  const clHtml = detail.chatLuong ? `
+    <div class="${detail.chatLuongTier === 'DAT' ? 'box-emerald' : (detail.chatLuongTier === 'BO_SUNG' ? 'box-amber' : 'box-danger')}" style="margin-bottom:12px">
+      <div style="font-weight:800;margin-bottom:4px">${detail.chatLuongTier === 'DAT' ? ('Đánh giá đạt ' + escHtml(detail.chatLuong)) : ('Đánh giá: ' + escHtml(detail.chatLuong))}</div>
+      ${detail.chatLuongNhanXet ? `<div style="font-size:0.84rem;line-height:1.5">${escHtml(detail.chatLuongNhanXet)}</div>` : ''}
+    </div>` : '';
   openModal(`
     <div class="modal-title">📄 Chi tiết báo cáo${empName ? ' – ' + escHtml(empName) : ''}</div>
     <div style="margin-bottom:12px;font-size:0.84rem;color:var(--text-muted)">Kỳ: <strong style="color:var(--text-primary)">${escHtml(kyDisp)}</strong> · ${escHtml(detail.thoiGianNop || '')} ${statusBadgeHtml(detail.trangThai)}</div>
+    ${clHtml}
     ${sec('📝 Nội dung công việc', detail.noiDung)}
     ${sec('🎯 Phương hướng', detail.phuongHuong)}
     ${sec('⚠️ Khó khăn / Kiến nghị', detail.khoKhan)}
@@ -2474,7 +2535,7 @@ function renderStationStatus(data) {
     const isExempt = Boolean(!submitted && (emp.mienNop || emp.trangThai === 'MIEN_NOP'));
     const clickAttr = submitted ? `onclick="adminViewEmpReport('${escJs(emp.name)}','${escJs(data.kyBaoCao)}','${escJs(data.loaiBaoCao)}')"` : '';
     const subText = emp.thoiGianNop
-      ? escHtml(emp.thoiGianNop)
+      ? (escHtml(emp.thoiGianNop) + (emp.chatLuong ? `<span style="color:${emp.chatLuongTier==='DAT'?'#059669':(emp.chatLuongTier==='BO_SUNG'?'#d97706':'#dc2626')};font-weight:700"> · ${escHtml(emp.chatLuong)}</span>` : ''))
       : (isExempt ? ('Miễn nộp' + (emp.lyDoMien ? ' · ' + escHtml(emp.lyDoMien) : ''))
       : (isLocked ? 'Quá hạn — Không nộp' : 'Chưa nộp kỳ này'));
     const badgeHtml = isExempt
@@ -3010,6 +3071,82 @@ async function zaloRegisterWebhookUI() {
     const res = await GAS.call('zaloRegisterWebhook', State.token);
     showToast(res.message, res.success ? 'success' : 'error', 4500);
   } catch { showToast('Lỗi kích hoạt webhook.', 'error'); }
+}
+
+async function loadGeminiConfigUI() {
+  const box = document.getElementById('gemini-status-box');
+  const testSel = document.getElementById('test-emp-nv');
+  if (testSel && State.employees?.length) {
+    const cur = testSel.value;
+    testSel.innerHTML = '<option value="Nhân viên thử nghiệm">-- Thử nghiệm chung --</option>'
+      + State.employees.filter(e => e.phaiNopBaoCao !== false).map(e => `<option value="${escHtml(e.name)}">${escHtml(e.name)}</option>`).join('');
+    if (cur) testSel.value = cur;
+  }
+  try {
+    const res = await GAS.callWithRetry('adminGetGeminiConfig', [State.token]);
+    if (!res.success) { if (box) box.textContent = res.message; return; }
+    if (box) {
+      box.innerHTML = `
+        • <strong>API Key:</strong> ${res.hasKey ? `<span style="color:#059669">✅ Đã bảo mật trên GAS (<code>${escHtml(res.maskedKey)}</code>)</span>` : '<span style="color:#d97706">⚠️ Chưa có Key (hiện dùng bộ lọc quy tắc)</span>'}<br>
+        • <strong>Model ưu tiên:</strong> <code>${escHtml(res.model)}</code> (tự dự phòng nếu máy chủ bận)<br>
+        • <strong>Chế độ nộp trên App:</strong> Nộp thẳng không cảnh báo (Cách B) · Tự đánh giá &amp; báo nhóm từ lượt nộp mới`;
+    }
+    const sel = document.getElementById('gemini-model');
+    if (sel && res.model) sel.value = res.model;
+  } catch { if (box) box.textContent = 'Không tải được cấu hình Gemini.'; }
+}
+
+async function adminSaveGeminiUI() {
+  const apiKey = document.getElementById('gemini-api-key')?.value?.trim() || '';
+  const model  = document.getElementById('gemini-model')?.value || 'gemini-3.8-flash';
+  try {
+    const res = await GAS.call('adminSaveGeminiConfig', State.token, apiKey, model);
+    if (res.success) {
+      document.getElementById('gemini-api-key').value = '';
+      showToast(res.message, 'success', 4000);
+      loadGeminiConfigUI();
+    } else showToast(res.message, 'error');
+  } catch { showToast('Lỗi lưu cấu hình Gemini.', 'error'); }
+}
+
+function fillTestSample(kind) {
+  const nd = document.getElementById('test-nd');
+  const ph = document.getElementById('test-ph');
+  if (kind === 'BAD') {
+    nd.value = '- khám chữa bệnh BHYT\n- Thu gom rác thải\n- Nhập ksk lên cổng\n- Thu gom rác thải\n- Hỗ trợ công tác tiêm chủng';
+    ph.value = '- khám chữa bệnh BHYT\n- Thu gom rác thải\n- Nhập ksk lên cổng\n- Thu gom rác thải\n- Hỗ trợ công tác tiêm chủng';
+  } else {
+    nd.value = '- Khám chữa bệnh BHYT: 88 lượt (từ 11–13/12)\n- Nhập 32 hồ sơ KSK người cao tuổi lên cổng ngày 12/12\n- Thu gom phân loại 7kg rác thải y tế ngày 11/12 & 12/12\n- Hỗ trợ tiêm chủng sáng 12/12 đạt 24 trẻ, không phản ứng sau tiêm';
+    ph.value = '- Tiếp tục khám BHYT, hoàn thành nhập 15 hồ sơ KSK tồn trước 17/12\n- Chuẩn bị vật tư tiêm chủng mở rộng đợt ngày 18/12';
+  }
+}
+
+async function adminRunScoreTestUI() {
+  const tenNV = document.getElementById('test-emp-nv')?.value || 'Nhân viên thử nghiệm';
+  const loaiBaoCao = document.getElementById('test-loai')?.value || 'TUAN';
+  const noiDung = document.getElementById('test-nd')?.value?.trim() || '';
+  const phuongHuong = document.getElementById('test-ph')?.value?.trim() || '';
+  if (!noiDung) { showToast('Nhập nội dung để chấm thử.', 'warning'); return; }
+  const btn = document.getElementById('btn-test-score');
+  const outEl = document.getElementById('test-score-result');
+  if (btn) { btn.classList.add('btn-loading'); btn.disabled = true; }
+  try {
+    const res = await GAS.call('adminTestScoreReport', State.token, {
+      tenNV, loaiBaoCao, noiDung, phuongHuong, model: document.getElementById('gemini-model')?.value
+    });
+    if (res.success && res.grade) {
+      const g = res.grade;
+      const cls = g.tier === 'DAT' ? 'box-emerald' : (g.tier === 'BO_SUNG' ? 'box-amber' : 'box-danger');
+      outEl.style.display = '';
+      outEl.innerHTML = `<div class="${cls}" style="margin-bottom:0">
+        <div style="font-weight:800;margin-bottom:4px">Kết quả chấm thử (${escHtml(g.modelUsed)}): ${escHtml(g.badgeText)}</div>
+        <div style="font-size:0.84rem;margin-bottom:8px">${escHtml(g.nhanXet)}</div>
+        <div style="font-size:0.78rem;font-weight:700;margin-bottom:4px">Mẫu tin nhắn Zalo dự kiến (CHỈ xem thử, không gửi nhóm):</div>
+        <pre style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:0.8rem;margin:0">${escHtml(res.previewZalo)}</pre>
+      </div>`;
+    } else showToast(res.message || 'Chấm thử thất bại.', 'error');
+  } catch (e) { showToast(e.message || 'Lỗi chấm thử.', 'error'); }
+  finally { if (btn) { btn.classList.remove('btn-loading'); btn.disabled = false; } }
 }
 
 async function adminRunMigration()   { try { const r = await GAS.call('migrateToV3', State.token); showToast(r.message, r.success?'success':'error', 4500); } catch { showToast('Lỗi migration.', 'error'); } }
