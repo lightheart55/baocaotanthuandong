@@ -504,6 +504,7 @@
     <!-- TAB: HOME -->
     <div class="tab-panel active" id="panel-home">
       <div id="announcement-banner" class="box-blue" style="display:none;font-weight:600;color:#1e40af"></div>
+      <div id="holiday-banner" class="box-emerald" style="display:none;font-weight:700;color:#065f46"></div>
 
       <div id="personal-msg-wrap" class="box-amber" style="display:none">
         <div class="box-title" style="color:#92400e">🔔 LỜI NHẮN RIÊNG TỪ QUẢN TRỊ</div>
@@ -567,6 +568,8 @@
         <div id="locked-msg" class="box-danger" style="display:none;color:#991b1b;font-weight:600">
           🔒 Kỳ này đã khoá sổ. Không thể nộp hoặc chỉnh sửa báo cáo.
         </div>
+
+        <div id="exempt-msg" class="box-blue" style="display:none;color:#1e40af;font-weight:600"></div>
 
         <div id="submitted-msg" class="box-emerald" style="display:none">
           <div class="box-title" style="color:#065f46">
@@ -893,6 +896,49 @@
           </div>
         </div>
 
+        <!-- NGHI TET / LE & KHOA THONG BAO -->
+        <div class="card">
+          <div class="card-title">🏖️ Nghỉ Tết / Nghỉ Lễ &amp; Khoá thông báo</div>
+          <div class="toggle-row" style="border-top:none;padding-top:2px">
+            <div>
+              <div style="font-weight:700;color:#991b1b">🔕 Khoá khẩn cấp mọi thông báo Zalo tự động</div>
+              <div style="font-size:0.78rem;color:var(--text-muted)">Bật = Bot im lặng hoàn toàn (vẫn ghi nhận báo cáo &amp; thống kê bình thường)</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="toggle-zalo-mute" onchange="adminToggleZaloMuteUI()">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="box-blue" style="margin-top:12px;margin-bottom:10px">
+            <div style="font-weight:700;color:#1e40af;margin-bottom:8px">➕ Cài lịch Nghỉ Tết / Nghỉ Lễ theo khoảng ngày</div>
+            <div class="form-group" style="margin-bottom:8px">
+              <label class="form-label">Tên kỳ nghỉ</label>
+              <input type="text" id="hol-name" class="form-control" placeholder="VD: Nghỉ Tết Nguyên Đán 2027">
+            </div>
+            <div class="grid-2">
+              <div class="form-group" style="margin-bottom:8px">
+                <label class="form-label">Từ ngày</label>
+                <input type="date" id="hol-tu" class="form-control">
+              </div>
+              <div class="form-group" style="margin-bottom:8px">
+                <label class="form-label">Đến hết ngày</label>
+                <input type="date" id="hol-den" class="form-control">
+              </div>
+            </div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 10px;font-size:0.84rem;font-weight:600">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input type="checkbox" id="hol-mute" checked> Khoá thông báo Zalo trong kỳ nghỉ
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input type="checkbox" id="hol-exempt" checked> Miễn nộp &amp; không tính Quá hạn
+              </label>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="adminSaveHolidayUI()">💾 Lưu lịch nghỉ</button>
+          </div>
+          <div id="holidays-list"></div>
+        </div>
+
         <!-- ZALO BOT CARD -->
         <div class="card">
           <div class="card-title">🤖 Quản lý Bot Zalo Nhóm (Bot ĐYT TTĐ)</div>
@@ -1008,6 +1054,42 @@
           <div class="card-title">👥 Danh sách nhân viên &amp; Vai trò</div>
           <div id="nv-list"></div>
         </div>
+        <div class="card" id="exemption-card">
+          <div class="card-title">🎓 Miễn báo cáo nhân viên (Đi học / Thai sản)</div>
+          <div class="box-purple" style="margin-bottom:10px">
+            <div style="font-size:0.8rem;color:#4c1d95;margin-bottom:8px">
+              Nhân viên được miễn vẫn đăng nhập xem tài liệu/thông báo bình thường, nhưng sẽ không bị nhắc Zalo và không bị tính <strong>Quá hạn</strong> trong khoảng thời gian miễn.
+            </div>
+            <div class="grid-2">
+              <div class="form-group" style="margin-bottom:8px">
+                <label class="form-label">Nhân viên</label>
+                <select id="ex-nv" class="form-control"><option value="">-- Chọn nhân viên --</option></select>
+              </div>
+              <div class="form-group" style="margin-bottom:8px">
+                <label class="form-label">Lý do miễn</label>
+                <select id="ex-lydo-sel" class="form-control" onchange="onExReasonSelect(this.value)">
+                  <option value="Đi học">🎓 Đi học</option>
+                  <option value="Nghỉ thai sản">🤱 Nghỉ thai sản</option>
+                  <option value="Nghỉ phép dài hạn">🏖️ Nghỉ phép dài hạn</option>
+                  <option value="CUSTOM">✏️ Nhập lý do khác...</option>
+                </select>
+                <input type="text" id="ex-lydo" class="form-control" style="margin-top:6px;display:none" placeholder="Nhập lý do cụ thể...">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group" style="margin-bottom:8px">
+                <label class="form-label">Từ ngày</label>
+                <input type="date" id="ex-tu" class="form-control">
+              </div>
+              <div class="form-group" style="margin-bottom:8px">
+                <label class="form-label">Đến hết ngày (để trống nếu chưa rõ)</label>
+                <input type="date" id="ex-den" class="form-control">
+              </div>
+            </div>
+            <button type="button" class="btn btn-purple btn-sm" onclick="adminSaveExemptionUI()">💾 Lưu miễn báo cáo</button>
+          </div>
+          <div id="exemptions-list"></div>
+        </div>
         <div class="card">
           <div class="card-title">🔑 Đặt lại mật khẩu nhân viên</div>
           <div class="grid-2">
@@ -1098,7 +1180,7 @@ const _READ_ONLY_FNS = new Set([
   'getAvailablePeriods', 'getMyCurrentStatus', 'getMyReports', 'getReportDetail',
   'adminGetReportDetail', 'getPersonalStats', 'getAllEmployeesStatus', 'getStatsAll',
   'getChatMessages', 'meetingList', 'financeMyFiles', 'financeListFiles',
-  'financeGetMonths', 'financeGetFolderLink', 'reportGetFiles', 'zaloGetStatus'
+  'financeGetMonths', 'financeGetFolderLink', 'reportGetFiles', 'zaloGetStatus', 'adminGetLeaveAndHolidays'
 ]);
 
 const _UPLOAD_FNS = new Set([
@@ -1167,11 +1249,14 @@ const State = {
   currentStatus: null,
   draftKey: '',
   zaloState: null,
+  holidays: [],
+  exemptions: [],
+  activeHoliday: null,
   bypassMaint: false
 };
 
 const Cache = {
-  KEY: 'tyt_v43_',
+  KEY: 'tyt_v44_',
   TTL: { shell: 10 * 60 * 1000, bundle: 3 * 60 * 1000, periods: 60 * 60 * 1000 },
   get(key) {
     try {
@@ -1361,9 +1446,9 @@ function _enterAdminStation()   { populateAdminKy(); loadStationStatus(); }
 function _enterAdminBroadcast() { renderAdminNotifList(); }
 function _enterAdminLoiNhan()   { populateAdminNvDropdown(); loadCurrentMsg(); }
 function _enterAdminDocs()      { renderAdminDocsList(); }
-function _enterAdminConfig()    { renderAdminConfig(); loadZaloStatusUI(); }
+function _enterAdminConfig()    { renderAdminConfig(); loadZaloStatusUI(); loadLeaveAndHolidaysUI(); }
 function _enterAdminStats()     { loadAdminStats(); }
-function _enterAdminNhanVien()  { loadEmployeeList(); }
+function _enterAdminNhanVien()  { loadEmployeeList(); loadLeaveAndHolidaysUI(); }
 
 function _enterChat() {
   populateChatReceiver();
@@ -1530,6 +1615,9 @@ function _applyBundle(b, role) {
   State.notifications    = b.notifications || [];
   State.documents        = b.documents || [];
   State.personalMessages = b.personalMessages || {};
+  State.activeHoliday    = b.activeHoliday || null;
+  if (Array.isArray(b.holidays))   State.holidays   = b.holidays;
+  if (Array.isArray(b.exemptions)) State.exemptions = b.exemptions;
   if (b.currentStatus) State.currentStatus = b.currentStatus;
   if (b.personalStats) State.stats = b.personalStats;
 
@@ -1540,6 +1628,8 @@ function _applyBundle(b, role) {
       State.stationData = b.stationStatus;
       renderStationStatus(b.stationStatus);
     }
+    if (State.currentTab === 'aconfig') { renderAdminConfig(); renderHolidaysUI(); }
+    if (State.currentTab === 'anv')     { loadEmployeeList(); renderExemptionsUI(); }
   } else {
     renderHomeTab();
     renderPeriodCards();
@@ -1572,6 +1662,17 @@ function renderHomeTab() {
   if (ann) { annEl.style.display = ''; annEl.textContent = '📌 ' + ann; }
   else annEl.style.display = 'none';
 
+  const hol = State.activeHoliday;
+  const holEl = document.getElementById('holiday-banner');
+  if (holEl) {
+    if (hol) {
+      holEl.style.display = '';
+      holEl.textContent = '🏖️ Đang nghỉ lễ: ' + hol.tenKyNghi + ' (' + hol.tuNgay + ' – ' + hol.denNgay + ')' + (hol.mienBaoCao ? ' · Miễn nộp báo cáo' : '');
+    } else {
+      holEl.style.display = 'none';
+    }
+  }
+
   const myMsg = State.personalMessages?.[State.user?.name];
   const msgWrap = document.getElementById('personal-msg-wrap');
   if (myMsg) { document.getElementById('personal-msg-body').textContent = myMsg; msgWrap.style.display = ''; }
@@ -1587,6 +1688,7 @@ function statusBadgeHtml(ts) {
     DUNG_HAN: '<span class="badge badge-success"><span class="badge-dot"></span>Đúng hạn</span>',
     TRE_HAN:  '<span class="badge badge-warning">⚠️ Trễ hạn</span>',
     KHOA_SO:  '<span class="badge badge-danger">🔒 Khoá sổ</span>',
+    MIEN_NOP: '<span class="badge badge-info">🏖️ Miễn nộp</span>',
     CHUA_NOP: '<span class="badge badge-muted">Chưa nộp</span>'
   };
   return map[ts] || map.CHUA_NOP;
@@ -1724,7 +1826,15 @@ function renderReportPeriod() {
   if (badgeEl) badgeEl.innerHTML = statusBadgeHtml(stObj?.trangThai || 'CHUA_NOP');
 
   const isLocked = isKhoaSo(State.currentReportType, new Date());
+  const isExempt = Boolean(stObj?.mienNop);
   document.getElementById('locked-msg').style.display    = isLocked ? '' : 'none';
+  const exEl = document.getElementById('exempt-msg');
+  if (exEl) {
+    exEl.style.display = isExempt ? '' : 'none';
+    if (isExempt) {
+      exEl.innerHTML = '🏖️ Kỳ này bạn được miễn nộp báo cáo (' + escHtml(stObj.lyDoMien || 'Nghỉ lễ / Phép') + '). Không bị tính Quá hạn nếu bỏ trống; bạn vẫn có thể nộp tự nguyện nếu đang trực.';
+    }
+  }
   document.getElementById('report-form').style.display   = isLocked ? 'none' : '';
   document.getElementById('submitted-msg').style.display = (stObj?.daNop && !isLocked) ? '' : 'none';
 
@@ -2334,13 +2444,17 @@ async function loadStationStatus(force) {
 }
 
 function renderStationStatus(data) {
-  const s = data.summary || { daXuLy:0, total:0, dungHan:0, treHan:0, khoaSo:0, chuaNop:0 };
-  const pct = s.total ? Math.round((s.daXuLy / s.total) * 100) : 0;
+  const s = data.summary || { daXuLy:0, total:0, dungHan:0, treHan:0, khoaSo:0, chuaNop:0, mienNop:0 };
+  const activeTot = (s.activeTotal != null) ? s.activeTotal : Math.max(0, s.total - (s.mienNop || 0));
+  const pct = activeTot ? Math.round((s.daXuLy / activeTot) * 100) : (s.mienNop > 0 ? 100 : 0);
   const kyDisp = data.kyLabel || fmtKyLabelVN(data.kyBaoCao, data.loaiBaoCao);
   const isLocked = Boolean(data.isLocked);
+  const headText = (activeTot === 0 && s.mienNop > 0)
+    ? `🏖️ Kỳ nghỉ / Miễn nộp toàn trạm (${s.mienNop}/${s.total})`
+    : `✅ ${s.daXuLy}/${activeTot} nhân viên đã nộp (${pct}%)`;
   document.getElementById('station-summary').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-      <strong style="color:#065f46;font-size:1.05rem">✅ ${s.daXuLy}/${s.total} nhân viên đã nộp (${pct}%)</strong>
+      <strong style="color:#065f46;font-size:1.05rem">${headText}</strong>
       <span style="font-size:0.8rem;color:#047857;font-weight:700">${escHtml(kyDisp)}</span>
     </div>
     <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
@@ -2349,24 +2463,32 @@ function renderStationStatus(data) {
       <span style="color:#92400e">⚠️ ${s.treHan} trễ</span>
       <span style="color:#991b1b">🔒 ${s.khoaSo} quá hạn</span>
       <span style="color:#475569">⏸ ${s.chuaNop} chưa nộp</span>
+      ${s.mienNop ? `<span style="color:#1d4ed8">🏖️ ${s.mienNop} miễn nộp</span>` : ''}
     </div>
-    ${isLocked ? `<div style="margin-top:6px;font-size:0.78rem;color:#991b1b;font-weight:600">🔒 Đã khoá sổ${data.lockAtStr ? ' lúc ' + escHtml(data.lockAtStr) : ''} — Người chưa nộp chuyển thành Quá hạn (Không làm)</div>` : ''}`;
+    ${data.holidayNote ? `<div style="margin-top:6px;font-size:0.78rem;color:#1d4ed8;font-weight:600">🏖️ Kỳ nghỉ lễ/Tết: ${escHtml(data.holidayNote)}</div>` : ''}
+    ${isLocked ? `<div style="margin-top:6px;font-size:0.78rem;color:#991b1b;font-weight:600">🔒 Đã khoá sổ${data.lockAtStr ? ' lúc ' + escHtml(data.lockAtStr) : ''} — Người chưa nộp (không thuộc diện miễn) chuyển thành Quá hạn</div>` : ''}`;
 
   document.getElementById('station-list').innerHTML = (data.data || []).map(emp => {
     const initials = emp.name.split(' ').slice(-2).map(w => w[0]).join('').toUpperCase();
     const submitted = Boolean(emp.daNop || emp.thoiGianNop);
+    const isExempt = Boolean(!submitted && (emp.mienNop || emp.trangThai === 'MIEN_NOP'));
     const clickAttr = submitted ? `onclick="adminViewEmpReport('${escJs(emp.name)}','${escJs(data.kyBaoCao)}','${escJs(data.loaiBaoCao)}')"` : '';
-    const subText = emp.thoiGianNop ? escHtml(emp.thoiGianNop) : (isLocked ? 'Quá hạn — Không nộp' : 'Chưa nộp kỳ này');
-    const badgeHtml = (!submitted && isLocked) ? '<span class="badge badge-danger">🔒 Quá hạn</span>' : statusBadgeHtml(emp.trangThai);
+    const subText = emp.thoiGianNop
+      ? escHtml(emp.thoiGianNop)
+      : (isExempt ? ('Miễn nộp' + (emp.lyDoMien ? ' · ' + escHtml(emp.lyDoMien) : ''))
+      : (isLocked ? 'Quá hạn — Không nộp' : 'Chưa nộp kỳ này'));
+    const badgeHtml = isExempt
+      ? statusBadgeHtml('MIEN_NOP')
+      : ((!submitted && isLocked) ? '<span class="badge badge-danger">🔒 Quá hạn</span>' : statusBadgeHtml(emp.trangThai));
     const rightEl = submitted
       ? '<span style="font-size:0.78rem;color:var(--blue);font-weight:700">Xem</span>'
-      : (isLocked ? '' : `<button type="button" class="btn btn-ghost btn-sm" onclick="event.stopPropagation();remindOne('${escJs(emp.name)}')">🔔 Nhắc</button>`);
+      : ((isLocked || isExempt) ? '' : `<button type="button" class="btn btn-ghost btn-sm" onclick="event.stopPropagation();remindOne('${escJs(emp.name)}')">🔔 Nhắc</button>`);
     return `
       <div class="item-row ${submitted ? 'clickable' : ''}" ${clickAttr}>
         <div class="avatar-sm">${escHtml(initials)}</div>
         <div style="flex:1;min-width:0">
           <div style="font-weight:700;color:var(--text-primary)">${escHtml(emp.name)}</div>
-          <div style="font-size:0.76rem;color:${!submitted && isLocked ? '#991b1b' : 'var(--text-muted)'}">${subText}</div>
+          <div style="font-size:0.76rem;color:${isExempt ? '#1d4ed8' : (!submitted && isLocked ? '#991b1b' : 'var(--text-muted)')}">${subText}</div>
         </div>
         ${badgeHtml}
         ${rightEl}
@@ -2539,6 +2661,136 @@ function renderAdminConfig() {
   document.getElementById('toggle-maint').checked = State.config?.maintenance === true;
   document.getElementById('cfg-announcement').value = State.config?.announcement || '';
   document.getElementById('cfg-version').textContent = 'v' + (State.config?.version || '4.0.0');
+  const muteEl = document.getElementById('toggle-zalo-mute');
+  if (muteEl) muteEl.checked = State.config?.zaloMuteAll === true;
+}
+
+async function loadLeaveAndHolidaysUI() {
+  try {
+    const res = await GAS.callWithRetry('adminGetLeaveAndHolidays', [State.token]);
+    if (!res.success) return;
+    State.holidays   = res.holidays || [];
+    State.exemptions = res.exemptions || [];
+    if (!State.config) State.config = {};
+    State.config.zaloMuteAll = Boolean(res.zaloMuteAll);
+    const muteEl = document.getElementById('toggle-zalo-mute');
+    if (muteEl) muteEl.checked = State.config.zaloMuteAll;
+    renderHolidaysUI();
+    renderExemptionsUI();
+    loadEmployeeList();
+  } catch {}
+}
+
+async function adminToggleZaloMuteUI() {
+  const checked = document.getElementById('toggle-zalo-mute')?.checked === true;
+  try {
+    const res = await GAS.call('adminToggleZaloMute', State.token, checked);
+    if (res.success) {
+      if (!State.config) State.config = {};
+      State.config.zaloMuteAll = res.zaloMuteAll;
+      showToast(res.message, 'success', 4000);
+    } else showToast(res.message, 'error');
+  } catch { showToast('Lỗi cập nhật khoá thông báo.', 'error'); }
+}
+
+function renderHolidaysUI() {
+  const el = document.getElementById('holidays-list');
+  if (!el) return;
+  const list = State.holidays || [];
+  if (!list.length) { el.innerHTML = '<div class="empty-state" style="padding:12px">Chưa cài lịch nghỉ lễ/Tết nào.</div>'; return; }
+  el.innerHTML = list.map(h => `
+    <div class="item-row">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;color:var(--text-primary)">🏖️ ${escHtml(h.tenKyNghi)}</div>
+        <div style="font-size:0.78rem;color:var(--text-muted)">${escHtml(h.tuNgay)} → ${escHtml(h.denNgay)} · ${h.khoaThongBao ? '🔕 Khoá Zalo' : 'Zalo bình thường'} · ${h.mienBaoCao ? '🏖️ Miễn nộp' : 'Vẫn tính kỳ'}</div>
+      </div>
+      <button type="button" class="btn btn-danger btn-sm" onclick="adminDeleteHolidayUI('${escJs(h.id)}')">Xoá</button>
+    </div>`).join('');
+}
+
+async function adminSaveHolidayUI() {
+  const tenKyNghi    = document.getElementById('hol-name')?.value?.trim();
+  const tuNgay       = document.getElementById('hol-tu')?.value;
+  const denNgay      = document.getElementById('hol-den')?.value;
+  const khoaThongBao = document.getElementById('hol-mute')?.checked !== false;
+  const mienBaoCao   = document.getElementById('hol-exempt')?.checked !== false;
+  if (!tenKyNghi || !tuNgay || !denNgay) { showToast('Nhập đủ tên kỳ nghỉ, Từ ngày và Đến ngày.', 'warning'); return; }
+  try {
+    const res = await GAS.call('adminSaveHoliday', State.token, { tenKyNghi, tuNgay, denNgay, khoaThongBao, mienBaoCao });
+    if (res.success) {
+      State.holidays = res.holidays || [];
+      document.getElementById('hol-name').value = '';
+      renderHolidaysUI();
+      showToast(res.message, 'success', 4000);
+    } else showToast(res.message, 'error');
+  } catch { showToast('Lỗi lưu lịch nghỉ.', 'error'); }
+}
+
+async function adminDeleteHolidayUI(id) {
+  if (!confirm('Xoá kỳ nghỉ lễ/Tết này?')) return;
+  try {
+    const res = await GAS.call('adminDeleteHoliday', State.token, id);
+    if (res.success) { State.holidays = res.holidays || []; renderHolidaysUI(); showToast(res.message, 'success'); }
+    else showToast(res.message, 'error');
+  } catch { showToast('Lỗi xoá lịch nghỉ.', 'error'); }
+}
+
+function onExReasonSelect(val) {
+  const inp = document.getElementById('ex-lydo');
+  if (inp) inp.style.display = (val === 'CUSTOM') ? '' : 'none';
+}
+
+function renderExemptionsUI() {
+  const el = document.getElementById('exemptions-list');
+  if (!el) return;
+  const list = State.exemptions || [];
+  if (!list.length) { el.innerHTML = '<div class="empty-state" style="padding:12px">Hiện chưa có nhân viên nào trong diện miễn báo cáo.</div>'; return; }
+  el.innerHTML = list.map(ex => `
+    <div class="item-row">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;color:var(--text-primary)">🎓 ${escHtml(ex.hoTen)} <span class="badge badge-info" style="margin-left:4px">${escHtml(ex.lyDo)}</span></div>
+        <div style="font-size:0.78rem;color:var(--text-muted)">Từ ${escHtml(ex.tuNgay)} ${ex.denNgay ? ('→ Đến ' + escHtml(ex.denNgay)) : '(Chưa xác định ngày kết thúc)'}</div>
+      </div>
+      <button type="button" class="btn btn-danger btn-sm" onclick="adminDeleteExemptionUI('${escJs(ex.id)}')">Kết thúc / Xoá</button>
+    </div>`).join('');
+}
+
+async function adminSaveExemptionUI() {
+  const hoTen   = document.getElementById('ex-nv')?.value;
+  const selVal  = document.getElementById('ex-lydo-sel')?.value || 'Đi học';
+  const custom  = document.getElementById('ex-lydo')?.value?.trim();
+  const lyDo    = (selVal === 'CUSTOM') ? (custom || 'Miễn báo cáo') : selVal;
+  const tuNgay  = document.getElementById('ex-tu')?.value;
+  const denNgay = document.getElementById('ex-den')?.value || '';
+  if (!hoTen || !tuNgay) { showToast('Vui lòng chọn nhân viên và Từ ngày.', 'warning'); return; }
+  try {
+    const res = await GAS.call('adminSaveExemption', State.token, { hoTen, lyDo, tuNgay, denNgay });
+    if (res.success) {
+      State.exemptions = res.exemptions || [];
+      renderExemptionsUI();
+      loadEmployeeList();
+      showToast(res.message, 'success', 4500);
+    } else showToast(res.message, 'error');
+  } catch { showToast('Lỗi lưu miễn báo cáo.', 'error'); }
+}
+
+async function adminDeleteExemptionUI(id) {
+  if (!confirm('Kết thúc / xoá miễn báo cáo cho nhân viên này?')) return;
+  try {
+    const res = await GAS.call('adminDeleteExemption', State.token, id);
+    if (res.success) {
+      State.exemptions = res.exemptions || [];
+      renderExemptionsUI();
+      loadEmployeeList();
+      showToast(res.message, 'success');
+    } else showToast(res.message, 'error');
+  } catch { showToast('Lỗi xoá miễn báo cáo.', 'error'); }
+}
+
+function quickExemptEmployee(name) {
+  const sel = document.getElementById('ex-nv');
+  if (sel) sel.value = name;
+  document.getElementById('exemption-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 async function adminToggleMaint() {
@@ -2807,7 +3059,7 @@ function renderAdminStatsChart(data) {
 function renderAdminStatsTable(data, summary) {
   document.getElementById('admin-stats-table').innerHTML = `
     <table class="stats-tbl">
-      <thead><tr><th>Nhân viên</th><th style="text-align:center">✅</th><th style="text-align:center">⚠️</th><th style="text-align:center">🔒</th><th style="text-align:center">%</th></tr></thead>
+      <thead><tr><th>Nhân viên</th><th style="text-align:center">✅</th><th style="text-align:center">⚠️</th><th style="text-align:center">🔒</th><th style="text-align:center" title="Kỳ miễn nộp">🏖️</th><th style="text-align:center">%</th></tr></thead>
       <tbody>
         ${data.map(d => {
           const pct = d.total ? Math.round((d.dungHan / d.total) * 100) : 0;
@@ -2816,6 +3068,7 @@ function renderAdminStatsTable(data, summary) {
             <td style="text-align:center;color:#059669;font-weight:700">${d.dungHan}</td>
             <td style="text-align:center;color:#d97706;font-weight:700">${d.treHan}</td>
             <td style="text-align:center;color:#dc2626;font-weight:700">${d.khoaSo}</td>
+            <td style="text-align:center;color:#2563eb;font-weight:700">${d.mienNop || 0}</td>
             <td style="text-align:center;color:var(--blue);font-weight:700">${pct}%</td>
           </tr>`;
         }).join('')}
@@ -2824,6 +3077,7 @@ function renderAdminStatsTable(data, summary) {
           <td style="text-align:center;color:#059669">${summary.tongDungHan || 0}</td>
           <td style="text-align:center;color:#d97706">${summary.tongTreHan || 0}</td>
           <td style="text-align:center;color:#dc2626">${summary.tongKhoaSo || 0}</td>
+          <td style="text-align:center;color:#2563eb">—</td>
           <td style="text-align:center">—</td>
         </tr>
       </tbody>
@@ -2833,8 +3087,8 @@ function renderAdminStatsTable(data, summary) {
 function exportStatsCSV() {
   const data = State.adminStatsData?.data;
   if (!data?.length) { showToast('Chưa có dữ liệu.', 'warning'); return; }
-  const rows = [['Nhân viên','Đúng hạn','Trễ hạn','Quá hạn / Khoá sổ','Tổng kỳ'].join(',')];
-  data.forEach(d => rows.push(['"' + d.name.replace(/"/g,'""') + '"', d.dungHan, d.treHan, d.khoaSo, d.total].join(',')));
+  const rows = [['Nhân viên','Đúng hạn','Trễ hạn','Quá hạn / Khoá sổ','Miễn nộp','Tổng kỳ tính'].join(',')];
+  data.forEach(d => rows.push(['"' + d.name.replace(/"/g,'""') + '"', d.dungHan, d.treHan, d.khoaSo, d.mienNop || 0, d.total].join(',')));
   const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = 'thong_ke_tyt.csv'; a.click();
@@ -2846,19 +3100,35 @@ function loadEmployeeList() {
   const emps = State.employees || [];
   const el = document.getElementById('nv-list');
   const sel = document.getElementById('rst-nv');
+  const exSel = document.getElementById('ex-nv');
   if (sel) sel.innerHTML = '<option value="">-- Chọn nhân viên --</option>' + emps.map(e => `<option value="${escHtml(e.name)}">${escHtml(e.name)}</option>`).join('');
+  if (exSel) {
+    const curExVal = exSel.value;
+    exSel.innerHTML = '<option value="">-- Chọn nhân viên --</option>' + emps.filter(e => e.phaiNopBaoCao !== false).map(e => `<option value="${escHtml(e.name)}">${escHtml(e.name)}</option>`).join('');
+    if (curExVal) exSel.value = curExVal;
+  }
   if (!el) return;
+  const exMap = {};
+  const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  const parseVn = s => { const m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; };
+  (State.exemptions || []).forEach(ex => {
+    if (!ex.enabled || exMap[ex.hoTen]) return;
+    const tuD = parseVn(ex.tuNgay), denD = parseVn(ex.denNgay);
+    if (tuD && tuD <= today0 && (!denD || today0 <= denD)) exMap[ex.hoTen] = ex;
+  });
   el.innerHTML = emps.length ? emps.map(emp => {
     const rm = ROLE_META[emp.role] || ROLE_META.user;
     const initials = emp.name.split(' ').slice(-2).map(w => w[0]).join('').toUpperCase();
+    const ex = exMap[emp.name];
     return `
       <div class="item-row">
         <div class="avatar-sm">${escHtml(initials)}</div>
         <div style="flex:1;min-width:0">
           <div style="font-weight:700;color:var(--text-primary)">${escHtml(emp.name)}</div>
-          <div style="font-size:0.76rem;color:var(--text-muted)">${emp.phaiNopBaoCao === false ? 'Quản trị không cần nộp' : 'Phải nộp báo cáo định kỳ'}</div>
+          <div style="font-size:0.76rem;color:${ex ? '#1d4ed8' : 'var(--text-muted)'}">${ex ? ('🎓 Đang miễn: ' + escHtml(ex.lyDo) + ' (' + escHtml(ex.tuNgay) + (ex.denNgay ? ' → ' + escHtml(ex.denNgay) : '') + ')') : (emp.phaiNopBaoCao === false ? 'Quản trị không cần nộp' : 'Phải nộp báo cáo định kỳ')}</div>
         </div>
         <span class="badge ${rm.badge}">${rm.icon} ${rm.label}</span>
+        ${emp.phaiNopBaoCao !== false ? `<button type="button" class="btn btn-ghost btn-sm" onclick="quickExemptEmployee('${escJs(emp.name)}')">🎓 Miễn</button>` : ''}
       </div>`;
   }).join('') : '<div class="empty-state">Chưa có nhân viên</div>';
 }
