@@ -960,7 +960,7 @@
         <div class="card">
           <div class="card-title">🛠️ Quản trị hệ thống &amp; Dữ liệu</div>
           <div class="grid-2">
-            <button type="button" class="btn btn-ghost" onclick="adminSetupTriggers()">⏰ Cài 7 Triggers (Giữ ấm + Nhắc Zalo)</button>
+            <button type="button" class="btn btn-ghost" onclick="adminSetupTriggers()">⏰ Cài 9 Triggers (Giữ ấm + Zalo + Tự đồng bộ GSheet)</button>
             <button type="button" class="btn btn-ghost" onclick="adminSyncDocs()">📄 Đồng bộ toàn bộ sang Google Docs</button>
             <button type="button" class="btn btn-ghost" onclick="adminRunBackup()">💾 Backup Google Sheets ngay</button>
             <button type="button" class="btn btn-ghost" onclick="adminRunMigrationV2()">🔄 Cập nhật phân quyền v2</button>
@@ -1164,7 +1164,7 @@ const State = {
 };
 
 const Cache = {
-  KEY: 'tyt_v41_',
+  KEY: 'tyt_v42_',
   TTL: { shell: 10 * 60 * 1000, bundle: 3 * 60 * 1000, periods: 60 * 60 * 1000 },
   get(key) {
     try {
@@ -1476,16 +1476,16 @@ async function doLogin() {
   }
 }
 
-async function loadDashboardAndRender() {
+async function loadDashboardAndRender(forceFresh) {
   const role = State.user?.role || 'user';
   renderDashboardShell();
   buildTabNav(role);
   showScreen('screen-main');
   hideSplash();
 
-  const cachedBundle = Cache.get('bundle_' + State.user?.name);
-  if (cachedBundle) {
-    _applyBundle(cachedBundle, role);
+  if (!forceFresh) {
+    const cachedBundle = Cache.get('bundle_' + State.user?.name);
+    if (cachedBundle) _applyBundle(cachedBundle, role);
   }
 
   const firstTab = (TABS_BY_ROLE[role] || TABS_BY_ROLE.user)[0]?.id || 'home';
@@ -1494,7 +1494,7 @@ async function loadDashboardAndRender() {
 
   try {
     const yr = new Date().getFullYear();
-    const res = await GAS.callWithRetry('getDashboardBundle', [State.token, yr]);
+    const res = await GAS.callWithRetry('getDashboardBundle', [State.token, yr, !!forceFresh]);
     if (res && res.success) {
       if (res.config?.maintenance && role !== 'admin') {
         showScreen('screen-maintenance');
@@ -2314,7 +2314,7 @@ async function loadStationStatus(force) {
     listEl.innerHTML = '<div class="skeleton" style="height:54px;margin-bottom:8px"></div>'.repeat(3);
   }
   try {
-    const res = await GAS.callWithRetry('getAllEmployeesStatus', [State.token, loai, ky]);
+    const res = await GAS.callWithRetry('getAllEmployeesStatus', [State.token, loai, ky, !!force]);
     if (res.success) { State.stationData = res; renderStationStatus(res); }
     else listEl.innerHTML = `<div class="empty-state">${escHtml(res.message)}</div>`;
   } catch { listEl.innerHTML = '<div class="empty-state">Lỗi tải trạng thái trạm.</div>'; }
@@ -2935,8 +2935,8 @@ function doLogout(silent) {
 
 async function refreshAll() {
   Cache.clearAll();
-  showToast('Đang đồng bộ dữ liệu mới nhất...', 'info', 1800);
-  await loadDashboardAndRender();
+  showToast('Đang đồng bộ dữ liệu trực tiếp từ Google Sheets...', 'info', 2000);
+  await loadDashboardAndRender(true);
   if (State.currentTab === 'chat') loadChatMessages(true);
   if (State.currentTab === 'history') loadHistory();
   if (State.currentTab === 'afinance' || State.currentTab === 'finance') loadFinanceList();
