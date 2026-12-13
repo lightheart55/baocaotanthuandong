@@ -1041,6 +1041,14 @@
             <label class="form-label">Phương hướng thử nghiệm</label>
             <textarea id="test-ph" class="form-control" rows="2" placeholder="Dán thử phương hướng..."></textarea>
           </div>
+          <div class="form-group" style="margin-bottom:8px">
+            <label class="form-label">Giả lập file / link đính kèm (cộng +1 đến +1.5 điểm)</label>
+            <select id="test-attach" class="form-control">
+              <option value="0">Không có file / link đính kèm (+0đ)</option>
+              <option value="1">Có 1 file hoặc 1 link minh chứng (+1đ)</option>
+              <option value="2">Có 2+ file hoặc vừa file vừa link (+1.5đ)</option>
+            </select>
+          </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestSample('BAD')">📝 Mẫu chưa đạt</button>
             <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestSample('GOOD')">✅ Mẫu đạt chuẩn</button>
@@ -1311,7 +1319,7 @@ const State = {
 };
 
 const Cache = {
-  KEY: 'tyt_v45_',
+  KEY: 'tyt_v46_',
   TTL: { shell: 10 * 60 * 1000, bundle: 3 * 60 * 1000, periods: 60 * 60 * 1000 },
   get(key) {
     try {
@@ -2048,24 +2056,29 @@ async function doSubmit() {
   };
 
   try {
-    const res = await GAS.call('submitReport', State.token, data);
-    if (res.success) {
-      showToast(res.message, 'success', 4500);
-      clearDraft();
-      if (_rptPendingFiles.length) {
-        showToast('Đang tải file đính kèm lên Drive...', 'info', 2500);
-        for (const file of _rptPendingFiles) {
-          if (file.size > 10 * 1024 * 1024) { showToast(file.name + ' vượt quá 10MB.', 'warning'); continue; }
-          try {
-            const b64 = await _fileToBase64(file);
-            await GAS.call('reportUploadFile', State.token, State.currentReportType, p.kyBaoCao, file.name, file.type, b64);
-          } catch {}
-        }
+    if (_rptPendingFiles.length && !isKhoaSo(State.currentReportType, new Date())) {
+      showToast('Đang tải file đính kèm lên Drive trước khi chấm điểm...', 'info', 2500);
+      let uploadedCount = 0;
+      for (const file of _rptPendingFiles) {
+        if (file.size > 10 * 1024 * 1024) { showToast(file.name + ' vượt quá 10MB.', 'warning'); continue; }
+        try {
+          const b64 = await _fileToBase64(file);
+          const upRes = await GAS.call('reportUploadFile', State.token, State.currentReportType, p.kyBaoCao, file.name, file.type, b64);
+          if (upRes && upRes.success) uploadedCount++;
+        } catch {}
+      }
+      if (uploadedCount > 0) {
         _rptPendingFiles = [];
         document.getElementById('rpt-file-input').value = '';
         document.getElementById('rpt-file-list').style.display = 'none';
         loadReportUploadedFiles();
       }
+    }
+
+    const res = await GAS.call('submitReport', State.token, data);
+    if (res.success) {
+      showToast(res.message, 'success', 4500);
+      clearDraft();
       document.getElementById('rpt-noidung').value = '';
       document.getElementById('rpt-phuong').value  = '';
       document.getElementById('rpt-khokhan').value = '';
@@ -3130,9 +3143,13 @@ async function adminRunScoreTestUI() {
   const btn = document.getElementById('btn-test-score');
   const outEl = document.getElementById('test-score-result');
   if (btn) { btn.classList.add('btn-loading'); btn.disabled = true; }
+  const attMode = Number(document.getElementById('test-attach')?.value || 0);
   try {
     const res = await GAS.call('adminTestScoreReport', State.token, {
-      tenNV, loaiBaoCao, noiDung, phuongHuong, model: document.getElementById('gemini-model')?.value
+      tenNV, loaiBaoCao, noiDung, phuongHuong,
+      fileCount: attMode,
+      hasLink: attMode === 2,
+      model: document.getElementById('gemini-model')?.value
     });
     if (res.success && res.grade) {
       const g = res.grade;
