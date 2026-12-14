@@ -981,6 +981,13 @@
             <div><div style="font-weight:600">Báo khi có Chứng từ tài chính mới</div></div>
             <label class="toggle"><input type="checkbox" id="zalo-on-finance" checked><span class="toggle-slider"></span></label>
           </div>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:700;color:#4c1d95">💬 Tự động giải thích / cho ví dụ bằng AI khi có người Reply Bot trên nhóm Zalo thật</div>
+              <div style="font-size:0.76rem;color:var(--text-muted)">Mặc định TẮT để an toàn — hãy kiểm tra kỹ ở Phòng thử bên dưới rồi mới bật cho nhóm Zalo thật.</div>
+            </div>
+            <label class="toggle"><input type="checkbox" id="zalo-ai-reply"><span class="toggle-slider"></span></label>
+          </div>
 
           <div style="margin-top:10px;padding:9px 11px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.78rem;color:#475569;line-height:1.5">
             🕒 <strong>Giờ yên tĩnh tự động:</strong> Bot chỉ chủ động nhắn nhóm từ <strong>07:00–11:29</strong> và <strong>13:30–21:29</strong>. Tin phát sinh giờ nghỉ trưa (11:30–13:29) hoặc ban đêm (21:30–06:59) được gom vào sheet <code>Zalo_HangDoi</code> gửi lại lúc <strong>07:00</strong> hoặc <strong>13:30</strong> kèm giờ thực tế.
@@ -1055,6 +1062,34 @@
             <button type="button" class="btn btn-blue btn-sm" id="btn-test-score" onclick="adminRunScoreTestUI()">🧪 Chấm thử ngay</button>
           </div>
           <div id="test-score-result" style="display:none;margin-top:10px"></div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
+          <div style="font-weight:800;color:#4c1d95;margin-bottom:6px">💬 Phòng Thử Reply Bot AI (Chỉ xem tại đây — KHÔNG gửi ra nhóm Zalo thật)</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px;line-height:1.45">
+            Chọn nhanh 1 báo cáo vừa nộp (hoặc dán nguyên văn tin nhắn của Bot Zalo vào khung dưới), nhập câu Reply như trên Zalo để xem trước Bot đọc bài nộp thật trên Google Sheet và trả lời chi tiết như thế nào.
+          </div>
+          <div class="form-group" style="margin-bottom:8px">
+            <label class="form-label">Chọn nhanh báo cáo vừa nộp để giả lập Reply</label>
+            <select id="test-reply-report-sel" class="form-control" onchange="onSelectTestReplyReport()">
+              <option value="">-- Tự dán tin nhắn Zalo hoặc chọn 1 báo cáo vừa nộp --</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:8px">
+            <label class="form-label">Tin nhắn Bot Zalo được Reply / Trích dẫn</label>
+            <textarea id="test-reply-quoted" class="form-control" rows="4" placeholder="Dán nguyên văn 1 tin nhắn của Bot ĐYT TTĐ (VD: 📝 ĐD Thái Thị Duyên vừa nộp Báo cáo Tuần 50/2026...)"></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:8px">
+            <label class="form-label">Câu bạn / cán bộ Reply hoặc @Tag hỏi Bot</label>
+            <textarea id="test-reply-question" class="form-control" rows="2" placeholder="VD: Giải thích chi tiết giúp tôi chỗ nào thiếu và cho ví dụ mẫu viết lại phương hướng..."></textarea>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('❓ Giải thích chi tiết lỗi vì sao bị điểm này và mục nào còn thiếu?')">❓ Giải thích chi tiết</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('✍️ Cho ví dụ viết lại mẫu chuẩn cả phần nội dung và phương hướng giúp tôi')">✍️ Cho ví dụ mẫu</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('🎯 Gợi ý phương hướng kỳ tới cụ thể theo công việc vừa nộp')">🎯 Gợi ý phương hướng</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('📊 Báo cáo này đang thiếu số liệu ở đầu việc nào?')">📊 Thiếu số liệu ở đâu?</button>
+          </div>
+          <button type="button" class="btn btn-purple btn-sm" id="btn-test-zalo-reply" onclick="adminTestZaloReplyUI()">🤖 Giả lập Bot Reply AI (KHÔNG gửi Zalo)</button>
+          <div id="test-zalo-reply-result" style="display:none;margin-top:10px"></div>
         </div>
 
         <!-- ZALO BOT COMMANDS CARD (SYNCED WITH GSheet ZaloBot_Lenh) -->
@@ -1247,7 +1282,7 @@ const _READ_ONLY_FNS = new Set([
 ]);
 
 const _UPLOAD_FNS = new Set([
-  'reportUploadFile', 'financeUpload', 'meetingCreate', 'meetingUpdate', 'syncBaoCaoToDocs', 'submitReport', 'adminTestScoreReport'
+  'reportUploadFile', 'financeUpload', 'meetingCreate', 'meetingUpdate', 'syncBaoCaoToDocs', 'submitReport', 'adminTestScoreReport', 'adminTestZaloReply'
 ]);
 
 const GAS = {
@@ -1319,7 +1354,7 @@ const State = {
 };
 
 const Cache = {
-  KEY: 'tyt_v46_',
+  KEY: 'tyt_v47_',
   TTL: { shell: 10 * 60 * 1000, bundle: 3 * 60 * 1000, periods: 60 * 60 * 1000 },
   get(key) {
     try {
@@ -2906,6 +2941,11 @@ async function loadZaloStatusUI() {
     document.getElementById('zalo-on-notif').checked   = cfg.zalo_on_notif !== false;
     document.getElementById('zalo-on-meeting').checked = cfg.zalo_on_meeting !== false;
     document.getElementById('zalo-on-finance').checked = cfg.zalo_on_finance !== false;
+    const aiReplyChk = document.getElementById('zalo-ai-reply');
+    if (aiReplyChk) aiReplyChk.checked = (cfg.zalo_ai_reply_enabled === true);
+
+    State.zaloRecentReports = res.recentReports || [];
+    renderTestReplyReportsDropdown();
 
     if (res.lastChat?.id) {
       const loaiChatVN = res.lastChat.chatType === 'GROUP' ? 'Nhóm' : (res.lastChat.chatType === 'PRIVATE' ? 'Nhắn riêng' : res.lastChat.chatType);
@@ -3058,7 +3098,8 @@ async function zaloSaveSettingsUI() {
       zalo_on_remind:  document.getElementById('zalo-on-remind').checked,
       zalo_on_notif:   document.getElementById('zalo-on-notif').checked,
       zalo_on_meeting: document.getElementById('zalo-on-meeting').checked,
-      zalo_on_finance: document.getElementById('zalo-on-finance').checked
+      zalo_on_finance: document.getElementById('zalo-on-finance').checked,
+      zalo_ai_reply_enabled: Boolean(document.getElementById('zalo-ai-reply')?.checked)
     });
     showToast(res.message || 'Đã lưu!', res.success ? 'success' : 'error');
     if (res.success) loadZaloStatusUI();
@@ -3164,6 +3205,82 @@ async function adminRunScoreTestUI() {
     } else showToast(res.message || 'Chấm thử thất bại.', 'error');
   } catch (e) { showToast(e.message || 'Lỗi chấm thử.', 'error'); }
   finally { if (btn) { btn.classList.remove('btn-loading'); btn.disabled = false; } }
+}
+
+function renderTestReplyReportsDropdown() {
+  const sel = document.getElementById('test-reply-report-sel');
+  if (!sel) return;
+  const list = State.zaloRecentReports || [];
+  sel.innerHTML = '<option value="">-- Tự dán tin nhắn Zalo hoặc chọn 1 báo cáo vừa nộp --</option>'
+    + list.map((r, i) => {
+      const tag = r.cl ? ` (${r.cl})` : '';
+      return `<option value="${i}">${escHtml(r.tenNV)} — ${escHtml(r.kyLabel)}${escHtml(tag)}</option>`;
+    }).join('');
+}
+
+function onSelectTestReplyReport() {
+  const sel = document.getElementById('test-reply-report-sel');
+  const qBox = document.getElementById('test-reply-quoted');
+  if (!sel || !qBox) return;
+  const idx = sel.value === '' ? -1 : Number(sel.value);
+  const r = (idx >= 0 && State.zaloRecentReports) ? State.zaloRecentReports[idx] : null;
+  if (!r) return;
+  const tsTxt = r.ts === 'DUNG_HAN' ? '✅ Đúng hạn' : (r.ts === 'TRE_HAN' ? '⚠️ Trễ hạn' : '🔒 Khoá sổ');
+  const clLine = r.cl ? `\n• Đánh giá: ${r.cl}${r.clNx ? ' — ' + r.clNx : ''}` : '';
+  qBox.value = `📝 ${r.tenNV} vừa nộp Báo cáo ${r.kyLabel}\n• Trạng thái: ${tsTxt} lúc ${r.tg}${clLine}`;
+}
+
+function fillTestReplyQuestion(txt) {
+  const el = document.getElementById('test-reply-question');
+  if (el) {
+    el.value = txt;
+    el.focus();
+  }
+}
+
+async function adminTestZaloReplyUI() {
+  const quotedText = document.getElementById('test-reply-quoted')?.value?.trim() || '';
+  const questionText = document.getElementById('test-reply-question')?.value?.trim() || '';
+  if (!quotedText && !questionText) {
+    showToast('Hãy chọn báo cáo mẫu hoặc dán tin nhắn Bot + nhập câu Reply để thử.', 'warning');
+    return;
+  }
+  const selIdx = document.getElementById('test-reply-report-sel')?.value;
+  const picked = (selIdx !== '' && selIdx != null && State.zaloRecentReports) ? State.zaloRecentReports[Number(selIdx)] : null;
+  const btn = document.getElementById('btn-test-zalo-reply');
+  const outEl = document.getElementById('test-zalo-reply-result');
+  if (btn) { btn.classList.add('btn-loading'); btn.disabled = true; }
+  try {
+    const res = await GAS.call('adminTestZaloReply', State.token, {
+      quotedText,
+      questionText,
+      senderName: State.user?.name || 'BS Nguyễn Minh Tâm',
+      tenNV: picked ? picked.tenNV : '',
+      loaiBaoCao: picked ? picked.loai : '',
+      kyBaoCao: picked ? picked.ky : '',
+      model: document.getElementById('gemini-model')?.value
+    });
+    if (res.success) {
+      outEl.style.display = '';
+      const targetTag = res.matchedEmp
+        ? `${escHtml(res.matchedEmp)} • ${escHtml(res.matchedKyLabel || '')} ${res.foundReport ? '(Đã đọc bài nộp thật trên Google Sheet ✅)' : '(Chưa thấy bài nộp trên Sheet)'}`
+        : `Ngữ cảnh chung toàn trạm (${escHtml(res.matchedKyLabel || '')})`;
+      outEl.innerHTML = `<div class="box-purple" style="margin-bottom:0">
+        <div style="font-weight:800;margin-bottom:4px;color:#4c1d95">🎯 Bot nhận diện: ${targetTag}</div>
+        <div style="font-size:0.78rem;color:#6d28d9;margin-bottom:6px">Model: <code>${escHtml(res.modelUsed)}</code> · Trạng thái: <strong>CHỈ XEM THỬ — KHÔNG GỬI ZALO</strong></div>
+        <pre id="test-zalo-reply-pre" style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid #ddd6fe;border-radius:8px;padding:10px;font-size:0.84rem;line-height:1.5;margin:0;color:#0f172a">${escHtml(res.replyText)}</pre>
+        <div style="margin-top:8px">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard?.writeText(document.getElementById('test-zalo-reply-pre')?.textContent || '').then(()=>showToast('Đã copy câu trả lời thử!','success'))">📋 Copy câu trả lời thử</button>
+        </div>
+      </div>`;
+    } else {
+      showToast(res.message || 'Thử trả lời thất bại.', 'error');
+    }
+  } catch (e) {
+    showToast(e.message || 'Lỗi kết nối khi thử Reply Bot.', 'error');
+  } finally {
+    if (btn) { btn.classList.remove('btn-loading'); btn.disabled = false; }
+  }
 }
 
 async function adminRunMigration()   { try { const r = await GAS.call('migrateToV3', State.token); showToast(r.message, r.success?'success':'error', 4500); } catch { showToast('Lỗi migration.', 'error'); } }
