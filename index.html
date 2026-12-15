@@ -1137,6 +1137,7 @@
                 <option value="">Tất cả câu hỏi</option>
                 <option value="CHO_ADMIN">⚠️ Chưa có dữ liệu / Chờ Admin</option>
               </select>
+              <a id="qlog-sheet-link" href="https://docs.google.com/spreadsheets/d/1Pnf65pRgLj03NGwsPgzmOrYyBM-IAf02569bKQlpxhA/edit" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">📊 Mở GSheet</a>
               <button type="button" class="btn btn-ghost btn-sm" onclick="loadQuestionLogsUI()">🔄 Làm mới</button>
             </div>
           </div>
@@ -1206,7 +1207,7 @@
             <button type="button" class="btn btn-ghost" onclick="adminRunMigration()">📦 Kiểm tra cấu trúc Sheet (v3)</button>
           </div>
           <div class="version-footer" style="text-align:left;padding:12px 0 0">
-            Phiên bản Web: <strong id="cfg-version">v5.0</strong> · Pure JSON API + Vercel Edge UI
+            Phiên bản Web: <strong id="cfg-version">v5.1</strong> · Pure JSON API + Vercel Edge UI
           </div>
         </div>
       </div>
@@ -1448,7 +1449,7 @@ const State = {
 };
 
 const Cache = {
-  KEY: 'tyt_v50_',
+  KEY: 'tyt_v51_',
   TTL: { shell: 10 * 60 * 1000, bundle: 3 * 60 * 1000, periods: 60 * 60 * 1000 },
   get(key) {
     try {
@@ -3657,6 +3658,10 @@ async function loadQuestionLogsUI() {
   try {
     const res = await GAS.callWithRetry('adminGetQuestionLogs', [State.token, f]);
     if (!res.success) { if (el) el.innerHTML = `<div class="empty-state">${escHtml(res.message)}</div>`; return; }
+    if (res.sheetUrl) {
+      const qs = document.getElementById('qlog-sheet-link');
+      if (qs) qs.href = res.sheetUrl;
+    }
     State.questionLogs = res.logs || [];
     const s = res.summary || { total: 0, choAdmin: 0, daTraLoi: 0, daXuLy: 0 };
     if (sumEl) {
@@ -3705,14 +3710,11 @@ function openResolveLogModal(idx) {
   const l = (State.questionLogs || [])[idx];
   if (!l) return;
   State.resolvingLog = l;
-  const matchedEmp = (State.employees || []).find(e => e.name === l.nguoiHoi)?.name || '';
-  const empOpts = '<option value="">-- Không gửi lời nhắn App --</option>'
-    + (State.employees || []).map(e => `<option value="${escHtml(e.name)}" ${e.name === matchedEmp ? 'selected' : ''}>${escHtml(e.name)}</option>`).join('');
   const hasPrivZalo = Boolean(l.privateChatId || (l.kenh === 'CHAT_RIENG' && l.chatId));
   const isGrpZalo = (l.kenh === 'NHOM_ZALO' && l.chatId);
 
   openModal(`
-    <div class="modal-title">✍️ Cập nhật kiến thức &amp; Trả lời lại nhân viên</div>
+    <div class="modal-title">✍️ Cập nhật kiến thức &amp; Trả lời lại trên Zalo</div>
     <div class="box-purple" style="font-size:0.8rem;margin-bottom:10px">
       <strong>${escHtml(l.nguoiHoi)}</strong> (${escHtml(l.thoiGian)}):<br>
       ❓ ${escHtml(l.cauHoi)}
@@ -3725,7 +3727,7 @@ function openResolveLogModal(idx) {
     </div>
 
     <div class="form-group">
-      <label class="form-label">Bước 2A: Bản nháp Bot sẽ trả lời cho ${escHtml(l.nguoiHoi)} (khách quan, không nhắc tên Admin)</label>
+      <label class="form-label">Bước 2A: Bản nháp Bot sẽ nhắn lại cho ${escHtml(l.nguoiHoi)} trên Zalo (khách quan, không nhắc tên Admin)</label>
       <textarea id="rlog-ans" class="form-control" rows="4" placeholder="Bấm 'AI tự tính & Làm nháp' ở trên hoặc tự gõ câu trả lời..."></textarea>
     </div>
 
@@ -3750,24 +3752,22 @@ function openResolveLogModal(idx) {
     </div>
 
     <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px;margin-bottom:10px">
-      <div style="font-weight:700;color:#1e40af;margin-bottom:6px;font-size:0.84rem">📤 Gửi câu trả lời vừa duyệt đúng định danh ${escHtml(l.nguoiHoi)}:</div>
+      <div style="font-weight:700;color:#1e40af;margin-bottom:6px;font-size:0.84rem">📤 Gửi trả lời trên Zalo đúng định danh ${escHtml(l.nguoiHoi)} (KHÔNG hiện lên trang Web):</div>
       ${hasPrivZalo ? `
         <label style="display:flex;align-items:center;gap:6px;font-weight:600;color:#065f46;margin-bottom:6px;cursor:pointer;font-size:0.82rem">
           <input type="checkbox" id="rlog-send-zalo-priv" checked> 💬 Gửi thẳng vào Zalo riêng 1-1 cho ${escHtml(l.nguoiHoi)}
         </label>` : ''}
       ${isGrpZalo ? `
         <label style="display:flex;align-items:center;gap:6px;font-weight:600;color:#4c1d95;margin-bottom:6px;cursor:pointer;font-size:0.82rem">
-          <input type="checkbox" id="rlog-send-zalo-grp"> 📢 Trả lời trích dẫn (Reply) lại câu hỏi cũ trên Nhóm Zalo
+          <input type="checkbox" id="rlog-send-zalo-grp" ${!hasPrivZalo ? 'checked' : ''}> 📢 Trả lời trích dẫn (Reply) lại câu hỏi cũ trên Nhóm Zalo
         </label>` : ''}
-      <label style="display:flex;align-items:center;gap:6px;font-weight:600;color:#1e40af;margin-bottom:6px;cursor:pointer;font-size:0.82rem">
-        <input type="checkbox" id="rlog-send-ln" ${matchedEmp && !hasPrivZalo ? 'checked' : ''}> 💌 Kèm Lời nhắn riêng trên App (trang chủ nhân viên)
-      </label>
-      <select id="rlog-ln-nv" class="form-control">${empOpts}</select>
+      ${(!hasPrivZalo && !isGrpZalo) ? `
+        <div style="font-size:0.78rem;color:#64748b">ℹ️ Câu hỏi thử nghiệm này không có Chat ID Zalo gốc nên sẽ chỉ lưu vào Kho Kiến thức &amp; Nhật ký.</div>` : ''}
     </div>
 
     <div class="modal-actions">
       <button type="button" class="btn btn-ghost" onclick="closeModal()">Huỷ</button>
-      <button type="button" class="btn btn-primary" onclick="submitResolveLogModal('${escJs(l.id)}')">✅ Duyệt Lưu Kiến thức &amp; Trả lời</button>
+      <button type="button" class="btn btn-primary" onclick="submitResolveLogModal('${escJs(l.id)}')">✅ Duyệt Lưu Kiến thức &amp; Gửi Zalo</button>
     </div>
   `);
 }
@@ -3806,7 +3806,6 @@ async function submitResolveLogModal(logId) {
   const l = State.resolvingLog || {};
   const ans = document.getElementById('rlog-ans')?.value?.trim() || '';
   const saveToKb = Boolean(document.getElementById('rlog-save-kb')?.checked);
-  const sendLoiNhan = Boolean(document.getElementById('rlog-send-ln')?.checked);
   const sendZaloPriv = Boolean(document.getElementById('rlog-send-zalo-priv')?.checked);
   const sendZaloGrp = Boolean(document.getElementById('rlog-send-zalo-grp')?.checked);
   const kbTitle = document.getElementById('rlog-kb-title')?.value?.trim() || '';
@@ -3837,9 +3836,7 @@ async function submitResolveLogModal(logId) {
       kbTitle,
       kbContent,
       kbKeywords: document.getElementById('rlog-kb-kw')?.value?.trim() || '',
-      sendLoiNhan,
-      nhanVienNhan: document.getElementById('rlog-ln-nv')?.value || '',
-      loiNhanNoiDung: ans || kbContent,
+      sendLoiNhan: false,
       sendZaloReply: Boolean(replyToChatId && ans),
       replyChannel,
       replyToChatId,
