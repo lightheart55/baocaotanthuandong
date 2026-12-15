@@ -983,8 +983,8 @@
           </div>
           <div class="toggle-row">
             <div>
-              <div style="font-weight:700;color:#4c1d95">💬 Tự động giải thích / cho ví dụ bằng AI khi có người Reply Bot trên nhóm Zalo thật</div>
-              <div style="font-size:0.76rem;color:var(--text-muted)">Mặc định TẮT để an toàn — hãy kiểm tra kỹ ở Phòng thử bên dưới rồi mới bật cho nhóm Zalo thật.</div>
+              <div style="font-weight:700;color:#4c1d95">💬 Bật Trợ lý Bot trả lời trên Zalo thật (Nhóm Zalo + Nhắn riêng 1-1 + Đuôi gợi ý 1–5)</div>
+              <div style="font-size:0.76rem;color:var(--text-muted)">Đang ở chế độ Bản Nháp (mặc định TẮT trên Zalo thật). Hãy kiểm tra kỹ tại Phòng thử bên dưới trước khi bật công tắc này rồi bấm Lưu.</div>
             </div>
             <label class="toggle"><input type="checkbox" id="zalo-ai-reply"><span class="toggle-slider"></span></label>
           </div>
@@ -1064,32 +1064,111 @@
           <div id="test-score-result" style="display:none;margin-top:10px"></div>
 
           <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
-          <div style="font-weight:800;color:#4c1d95;margin-bottom:6px">💬 Phòng Thử Reply Bot AI (Chỉ xem tại đây — KHÔNG gửi ra nhóm Zalo thật)</div>
+          <div style="font-weight:800;color:#4c1d95;margin-bottom:6px">💬 Phòng Thử Bot Zalo — Bản Nháp (Chỉ xem tại đây — KHÔNG gửi ra Zalo thật)</div>
           <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px;line-height:1.45">
-            Chọn nhanh 1 báo cáo vừa nộp (hoặc dán nguyên văn tin nhắn của Bot Zalo vào khung dưới), nhập câu Reply như trên Zalo để xem trước Bot đọc bài nộp thật trên Google Sheet và trả lời chi tiết như thế nào.
+            Giả lập cả <strong>Nhóm Zalo (@Tag / Reply)</strong> lẫn <strong>Chat riêng 1-1</strong>, bấm nhanh các phím <code>1..5</code> hoặc thử hỏi kiến thức trạm để kiểm tra quy tắc <strong>0% bịa số liệu</strong> trước khi bật ra Zalo thật.
+          </div>
+          <div class="grid-2">
+            <div class="form-group" style="margin-bottom:8px">
+              <label class="form-label">Kênh giả lập</label>
+              <select id="test-reply-mode" class="form-control">
+                <option value="GROUP">💬 Nhóm Zalo (@Tag / Reply tin Bot)</option>
+                <option value="PRIVATE">🔒 Nhắn riêng 1-1 với Bot</option>
+                <option value="PRIVATE_INTRO">👋 Bot tự giới thiệu khi nhắn riêng</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:8px">
+              <label class="form-label">Giả danh nhân viên đang hỏi</label>
+              <select id="test-reply-sender" class="form-control">
+                <option value="">-- Admin đang đăng nhập --</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group" style="margin-bottom:8px">
+              <label class="form-label">Chọn nhanh báo cáo vừa nộp để giả lập Reply</label>
+              <select id="test-reply-report-sel" class="form-control" onchange="onSelectTestReplyReport()">
+                <option value="">-- Tự dán tin nhắn Zalo hoặc chọn 1 báo cáo vừa nộp --</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:8px">
+              <label class="form-label">Chọn lĩnh vực (khi hỏi ngoài báo cáo)</label>
+              <select id="test-reply-field" class="form-control">
+                <option value="">-- Tự nhận diện theo câu hỏi --</option>
+              </select>
+            </div>
           </div>
           <div class="form-group" style="margin-bottom:8px">
-            <label class="form-label">Chọn nhanh báo cáo vừa nộp để giả lập Reply</label>
-            <select id="test-reply-report-sel" class="form-control" onchange="onSelectTestReplyReport()">
-              <option value="">-- Tự dán tin nhắn Zalo hoặc chọn 1 báo cáo vừa nộp --</option>
-            </select>
+            <label class="form-label">Tin nhắn Bot Zalo được Reply / Trích dẫn (bỏ trống nếu đang giả lập Chat riêng 1-1)</label>
+            <textarea id="test-reply-quoted" class="form-control" rows="3" placeholder="Dán nguyên văn 1 tin nhắn của Bot ĐYT TTĐ (VD: 📝 ĐD Thái Thị Duyên vừa nộp Báo cáo Tuần 50/2026...)"></textarea>
           </div>
           <div class="form-group" style="margin-bottom:8px">
-            <label class="form-label">Tin nhắn Bot Zalo được Reply / Trích dẫn</label>
-            <textarea id="test-reply-quoted" class="form-control" rows="4" placeholder="Dán nguyên văn 1 tin nhắn của Bot ĐYT TTĐ (VD: 📝 ĐD Thái Thị Duyên vừa nộp Báo cáo Tuần 50/2026...)"></textarea>
+            <label class="form-label">Câu nhân viên nhắn cho Bot (gõ 1..5 hoặc câu hỏi bất kỳ)</label>
+            <textarea id="test-reply-question" class="form-control" rows="2" placeholder="VD: 1, hoặc bạn hỗ trợ giúp tôi báo cáo mẫu về phương hướng, hoặc hỏi chỉ tiêu trạm..."></textarea>
           </div>
-          <div class="form-group" style="margin-bottom:8px">
-            <label class="form-label">Câu bạn / cán bộ Reply hoặc @Tag hỏi Bot</label>
-            <textarea id="test-reply-question" class="form-control" rows="2" placeholder="VD: Giải thích chi tiết giúp tôi chỗ nào thiếu và cho ví dụ mẫu viết lại phương hướng..."></textarea>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('1')">1 ❓ Giải thích chi tiết</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('2')">2 ✍️ Ví dụ mẫu</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('3')">3 🎯 Gợi ý phương hướng</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('4')">4 📊 Thiếu số liệu ở đâu?</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('5')">5 🏥 Lĩnh vực khác</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="testReplyPrivateIntroQuick()">👤 Thử Tự giới thiệu 1-1</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('Tháng này trạm mình có tổng cộng bao nhiêu bình oxy dự phòng và giá test nhanh sốt xuất huyết bao nhiêu tiền?', 'PRIVATE')">🛑 Thử hỏi thiếu dữ liệu (Chống bịa)</button>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
-            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('❓ Giải thích chi tiết lỗi vì sao bị điểm này và mục nào còn thiếu?')">❓ Giải thích chi tiết</button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('✍️ Cho ví dụ viết lại mẫu chuẩn cả phần nội dung và phương hướng giúp tôi')">✍️ Cho ví dụ mẫu</button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('🎯 Gợi ý phương hướng kỳ tới cụ thể theo công việc vừa nộp')">🎯 Gợi ý phương hướng</button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="fillTestReplyQuestion('📊 Báo cáo này đang thiếu số liệu ở đầu việc nào?')">📊 Thiếu số liệu ở đâu?</button>
-          </div>
-          <button type="button" class="btn btn-purple btn-sm" id="btn-test-zalo-reply" onclick="adminTestZaloReplyUI()">🤖 Giả lập Bot Reply AI (KHÔNG gửi Zalo)</button>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;color:var(--text-secondary);margin-bottom:10px;cursor:pointer">
+            <input type="checkbox" id="test-reply-save-log"> Lưu lượt thử này vào bảng "Tâm tư &amp; Câu hỏi nhân viên" để kiểm tra quy trình xử lý
+          </label>
+          <button type="button" class="btn btn-purple btn-sm" id="btn-test-zalo-reply" onclick="adminTestZaloReplyUI()">🤖 Chạy thử Bot Bản Nháp (KHÔNG gửi Zalo)</button>
           <div id="test-zalo-reply-result" style="display:none;margin-top:10px"></div>
+        </div>
+
+        <!-- QUESTION LOG & SENTIMENT TRACKER CARD (NhatKy_HoiBot) -->
+        <div class="card">
+          <div class="section-header" style="flex-wrap:wrap">
+            <div class="card-title" style="margin-bottom:0">📬 Tâm tư &amp; Câu hỏi nhân viên hỏi Bot (NhatKy_HoiBot)</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <select id="qlog-filter" class="form-control" style="width:auto;min-width:170px;padding:6px 10px;font-size:0.8rem" onchange="loadQuestionLogsUI()">
+                <option value="">Tất cả câu hỏi</option>
+                <option value="CHO_ADMIN">⚠️ Chưa có dữ liệu / Chờ Admin</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="loadQuestionLogsUI()">🔄 Làm mới</button>
+            </div>
+          </div>
+          <div class="alert-info" style="margin-top:8px;font-size:0.8rem">
+            Mọi câu hỏi nhân viên hỏi Bot ở <strong>Nhóm Zalo</strong> hoặc <strong>Nhắn riêng 1-1</strong> đều lưu song song về đây để Admin nắm bắt nhu cầu, trả lời riêng và nạp thẳng vào <strong>Kho Kiến thức Bot</strong>.
+          </div>
+          <div id="qlog-summary" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"></div>
+          <div id="qlog-list"><div class="empty-state">Đang tải nhật ký câu hỏi...</div></div>
+        </div>
+
+        <!-- KNOWLEDGE BASE CARD (Kho_Kien_Thuc_Bot) -->
+        <div class="card">
+          <div class="section-header" style="flex-wrap:wrap">
+            <div class="card-title" style="margin-bottom:0">📚 Kho Kiến thức &amp; Số liệu nền của Bot (Kho_Kien_Thuc_Bot)</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <select id="kb-filter-field" class="form-control" style="width:auto;min-width:170px;padding:6px 10px;font-size:0.8rem" onchange="renderBotKnowledgeUI()">
+                <option value="">-- Tất cả lĩnh vực --</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="loadBotKnowledgeUI()">🔄 Tải lại</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openBotKbModal()">➕ Thêm kiến thức</button>
+            </div>
+          </div>
+          <div class="alert-info" style="margin-top:8px;font-size:0.8rem">
+            Bot chỉ trả lời các câu hỏi chuyên môn/chỉ tiêu dựa trên <strong>Bài báo cáo thật</strong> và các mục đang <strong>Bật</strong> tại đây. Nếu không có dữ liệu, Bot sẽ từ chối đoán và ghi nhận lên mục <strong>Tâm tư &amp; Câu hỏi</strong> ở trên.
+          </div>
+          <div id="bot-kb-list" style="margin-top:8px"><div class="empty-state">Đang tải kho kiến thức...</div></div>
+        </div>
+
+        <!-- ZALO NICK MAPPING CARD (Zalo_NguoiDung) -->
+        <div class="card">
+          <div class="section-header" style="flex-wrap:wrap">
+            <div class="card-title" style="margin-bottom:0">👥 Ghép nick Zalo ↔ Nhân viên (Nhắn riêng 1-1)</div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openZaloMapModal()">➕ Ghép nick mới</button>
+          </div>
+          <div style="font-size:0.79rem;color:var(--text-muted);margin:6px 0 10px;line-height:1.45">
+            Khi nhân viên nhắn riêng 1-1 lần đầu và gõ <code>Tôi là [Họ tên]</code>, Bot tự lưu vào bảng này. Bạn cũng có thể ghép sẵn các nick Zalo có tên biệt danh để Bot nhận đúng hồ sơ ngay lập tức.
+          </div>
+          <div id="zalo-map-list"><div class="empty-state">Chưa có nick ghép thủ công (Bot tự nhận diện theo tên thật).</div></div>
         </div>
 
         <!-- ZALO BOT COMMANDS CARD (SYNCED WITH GSheet ZaloBot_Lenh) -->
@@ -1278,7 +1357,8 @@ const _READ_ONLY_FNS = new Set([
   'getAvailablePeriods', 'getMyCurrentStatus', 'getMyReports', 'getReportDetail',
   'adminGetReportDetail', 'getPersonalStats', 'getAllEmployeesStatus', 'getStatsAll',
   'getChatMessages', 'meetingList', 'financeMyFiles', 'financeListFiles',
-  'financeGetMonths', 'financeGetFolderLink', 'reportGetFiles', 'zaloGetStatus', 'adminGetLeaveAndHolidays', 'adminGetGeminiConfig'
+  'financeGetMonths', 'financeGetFolderLink', 'reportGetFiles', 'zaloGetStatus', 'adminGetLeaveAndHolidays', 'adminGetGeminiConfig',
+  'adminGetBotKnowledge', 'adminGetQuestionLogs', 'adminGetZaloUserMappings'
 ]);
 
 const _UPLOAD_FNS = new Set([
@@ -1347,6 +1427,10 @@ const State = {
   currentStatus: null,
   draftKey: '',
   zaloState: null,
+  botKnowledge: [],
+  botKbFields: [],
+  questionLogs: [],
+  zaloMappings: [],
   holidays: [],
   exemptions: [],
   activeHoliday: null,
@@ -1354,7 +1438,7 @@ const State = {
 };
 
 const Cache = {
-  KEY: 'tyt_v47_',
+  KEY: 'tyt_v48_',
   TTL: { shell: 10 * 60 * 1000, bundle: 3 * 60 * 1000, periods: 60 * 60 * 1000 },
   get(key) {
     try {
@@ -1544,7 +1628,7 @@ function _enterAdminStation()   { populateAdminKy(); loadStationStatus(); }
 function _enterAdminBroadcast() { renderAdminNotifList(); }
 function _enterAdminLoiNhan()   { populateAdminNvDropdown(); loadCurrentMsg(); }
 function _enterAdminDocs()      { renderAdminDocsList(); }
-function _enterAdminConfig()    { renderAdminConfig(); loadZaloStatusUI(); loadLeaveAndHolidaysUI(); loadGeminiConfigUI(); }
+function _enterAdminConfig()    { renderAdminConfig(); loadZaloStatusUI(); loadLeaveAndHolidaysUI(); loadGeminiConfigUI(); loadBotKnowledgeUI(); loadQuestionLogsUI(); loadZaloMappingsUI(); }
 function _enterAdminStats()     { loadAdminStats(); }
 function _enterAdminNhanVien()  { loadEmployeeList(); loadLeaveAndHolidaysUI(); }
 
@@ -3128,6 +3212,13 @@ async function zaloRegisterWebhookUI() {
 }
 
 async function loadGeminiConfigUI() {
+  const senderSel = document.getElementById('test-reply-sender');
+  if (senderSel && State.employees?.length) {
+    const curS = senderSel.value;
+    senderSel.innerHTML = '<option value="">-- Admin đang đăng nhập --</option>'
+      + State.employees.map(e => `<option value="${escHtml(e.name)}">${escHtml(e.name)}</option>`).join('');
+    if (curS) senderSel.value = curS;
+  }
   const box = document.getElementById('gemini-status-box');
   const testSel = document.getElementById('test-emp-nv');
   if (testSel && State.employees?.length) {
@@ -3230,7 +3321,11 @@ function onSelectTestReplyReport() {
   qBox.value = `📝 ${r.tenNV} vừa nộp Báo cáo ${r.kyLabel}\n• Trạng thái: ${tsTxt} lúc ${r.tg}${clLine}`;
 }
 
-function fillTestReplyQuestion(txt) {
+function fillTestReplyQuestion(txt, forceMode) {
+  if (forceMode) {
+    const modeEl = document.getElementById('test-reply-mode');
+    if (modeEl) modeEl.value = forceMode;
+  }
   const el = document.getElementById('test-reply-question');
   if (el) {
     el.value = txt;
@@ -3238,49 +3333,439 @@ function fillTestReplyQuestion(txt) {
   }
 }
 
+function testReplyPrivateIntroQuick() {
+  const modeEl = document.getElementById('test-reply-mode');
+  if (modeEl) modeEl.value = 'PRIVATE_INTRO';
+  adminTestZaloReplyUI();
+}
+
 async function adminTestZaloReplyUI() {
+  const mode = document.getElementById('test-reply-mode')?.value || 'GROUP';
   const quotedText = document.getElementById('test-reply-quoted')?.value?.trim() || '';
   const questionText = document.getElementById('test-reply-question')?.value?.trim() || '';
-  if (!quotedText && !questionText) {
-    showToast('Hãy chọn báo cáo mẫu hoặc dán tin nhắn Bot + nhập câu Reply để thử.', 'warning');
+  if (mode !== 'PRIVATE_INTRO' && !quotedText && !questionText) {
+    showToast('Hãy chọn báo cáo mẫu hoặc nhập câu hỏi để thử.', 'warning');
     return;
   }
   const selIdx = document.getElementById('test-reply-report-sel')?.value;
   const picked = (selIdx !== '' && selIdx != null && State.zaloRecentReports) ? State.zaloRecentReports[Number(selIdx)] : null;
+  const pickedSender = document.getElementById('test-reply-sender')?.value?.trim() || '';
+  const fieldHint = document.getElementById('test-reply-field')?.value?.trim() || '';
+  const saveToLog = Boolean(document.getElementById('test-reply-save-log')?.checked);
   const btn = document.getElementById('btn-test-zalo-reply');
   const outEl = document.getElementById('test-zalo-reply-result');
   if (btn) { btn.classList.add('btn-loading'); btn.disabled = true; }
   try {
     const res = await GAS.call('adminTestZaloReply', State.token, {
+      mode,
       quotedText,
       questionText,
-      senderName: State.user?.name || 'BS Nguyễn Minh Tâm',
-      tenNV: picked ? picked.tenNV : '',
+      senderName: pickedSender || State.user?.name || 'BS Nguyễn Minh Tâm',
+      tenNV: picked ? picked.tenNV : pickedSender,
       loaiBaoCao: picked ? picked.loai : '',
       kyBaoCao: picked ? picked.ky : '',
+      fieldHint,
+      saveToLog,
       model: document.getElementById('gemini-model')?.value
     });
     if (res.success) {
       outEl.style.display = '';
       const targetTag = res.matchedEmp
-        ? `${escHtml(res.matchedEmp)} • ${escHtml(res.matchedKyLabel || '')} ${res.foundReport ? '(Đã đọc bài nộp thật trên Google Sheet ✅)' : '(Chưa thấy bài nộp trên Sheet)'}`
-        : `Ngữ cảnh chung toàn trạm (${escHtml(res.matchedKyLabel || '')})`;
+        ? `${escHtml(res.matchedEmp)}${res.matchedKyLabel ? ' • ' + escHtml(res.matchedKyLabel) : ''} ${res.foundReport ? '(Đã đọc bài nộp thật ✅)' : '(Chưa thấy bài nộp)'}`
+        : `Ngữ cảnh chung toàn trạm (${escHtml(res.matchedKyLabel || 'Trạm Y tế')})`;
+      const groundBadge = res.coCanCu === false
+        ? '<span class="badge badge-warning">⚠️ Chưa đủ căn cứ → Đã từ chối đoán &amp; chuyển Admin</span>'
+        : '<span class="badge badge-success">🛡️ Có căn cứ từ dữ liệu thật Trạm</span>';
+      const kbLine = (res.kbMatchedTitles && res.kbMatchedTitles.length)
+        ? `<div style="font-size:0.76rem;color:#0f766e;margin-bottom:6px">📚 Đã đối chiếu Kho kiến thức: ${res.kbMatchedTitles.map(t => `<strong>${escHtml(t)}</strong>`).join(' · ')}</div>`
+        : '';
+      const hintsPreview = res.tailoredHints
+        ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fefce8;border:1px solid #fde047;font-size:0.78rem;color:#713f12;white-space:pre-wrap"><strong>💡 Đuôi gợi ý tự động dưới tin Zalo khi điểm &lt; 7/10:</strong>\n${escHtml(res.tailoredHints)}</div>`
+        : '';
       outEl.innerHTML = `<div class="box-purple" style="margin-bottom:0">
-        <div style="font-weight:800;margin-bottom:4px;color:#4c1d95">🎯 Bot nhận diện: ${targetTag}</div>
-        <div style="font-size:0.78rem;color:#6d28d9;margin-bottom:6px">Model: <code>${escHtml(res.modelUsed)}</code> · Trạng thái: <strong>CHỈ XEM THỬ — KHÔNG GỬI ZALO</strong></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+          <div style="font-weight:800;color:#4c1d95">🎯 Bot nhận diện: ${targetTag}</div>
+          ${groundBadge}
+        </div>
+        <div style="font-size:0.78rem;color:#6d28d9;margin-bottom:6px">Kênh: <strong>${escHtml(mode)}</strong> · Lĩnh vực: <strong>${escHtml(res.linhVuc || 'Chung')}</strong> · Model: <code>${escHtml(res.modelUsed)}</code> · <strong>CHỈ XEM THỬ — KHÔNG GỬI ZALO</strong></div>
+        ${kbLine}
         <pre id="test-zalo-reply-pre" style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid #ddd6fe;border-radius:8px;padding:10px;font-size:0.84rem;line-height:1.5;margin:0;color:#0f172a">${escHtml(res.replyText)}</pre>
-        <div style="margin-top:8px">
+        ${hintsPreview}
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard?.writeText(document.getElementById('test-zalo-reply-pre')?.textContent || '').then(()=>showToast('Đã copy câu trả lời thử!','success'))">📋 Copy câu trả lời thử</button>
+          ${res.loggedId ? '<span style="font-size:0.76rem;color:#059669;font-weight:700">✅ Đã lưu vào Nhật ký Tâm tư &amp; Câu hỏi</span>' : ''}
         </div>
       </div>`;
+      if (res.loggedId) loadQuestionLogsUI();
     } else {
       showToast(res.message || 'Thử trả lời thất bại.', 'error');
     }
   } catch (e) {
-    showToast(e.message || 'Lỗi kết nối khi thử Reply Bot.', 'error');
+    showToast(e.message || 'Lỗi kết nối khi thử Bot.', 'error');
   } finally {
     if (btn) { btn.classList.remove('btn-loading'); btn.disabled = false; }
   }
+}
+
+// ── Tam tu & Cau hoi nhan vien + Kho Kien thuc + Ghep nick Zalo ──
+function _populateKbFieldSelects(fields) {
+  State.botKbFields = fields || State.botKbFields || [];
+  const fList = State.botKbFields;
+  ['test-reply-field', 'kb-filter-field'].forEach((id, idx) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const cur = sel.value;
+    const defLabel = idx === 0 ? '-- Tự nhận diện theo câu hỏi --' : '-- Tất cả lĩnh vực --';
+    sel.innerHTML = `<option value="">${defLabel}</option>` + fList.map(f => `<option value="${escHtml(f)}">${escHtml(f)}</option>`).join('');
+    if (cur) sel.value = cur;
+  });
+}
+
+async function loadBotKnowledgeUI() {
+  const el = document.getElementById('bot-kb-list');
+  try {
+    const res = await GAS.callWithRetry('adminGetBotKnowledge', [State.token]);
+    if (!res.success) { if (el) el.innerHTML = `<div class="empty-state">${escHtml(res.message)}</div>`; return; }
+    State.botKnowledge = res.items || [];
+    _populateKbFieldSelects(res.fields || []);
+    renderBotKnowledgeUI();
+  } catch {
+    if (el) el.innerHTML = '<div class="empty-state">Lỗi tải kho kiến thức Bot.</div>';
+  }
+}
+
+function renderBotKnowledgeUI() {
+  const el = document.getElementById('bot-kb-list');
+  if (!el) return;
+  const fieldF = document.getElementById('kb-filter-field')?.value || '';
+  const list = (State.botKnowledge || []).filter(k => !fieldF || k.linhVuc === fieldF);
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state">Chưa có mục kiến thức nào trong lĩnh vực này.</div>';
+    return;
+  }
+  el.innerHTML = list.map((k, idx) => `
+    <div class="item-row" style="align-items:flex-start">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:3px">
+          <span class="badge badge-info">${escHtml(k.linhVuc)}</span>
+          <span class="badge ${k.enabled ? 'badge-success' : 'badge-muted'}">${k.enabled ? 'Đang bật' : 'Đang tắt'}</span>
+        </div>
+        <div style="font-weight:700;color:var(--text-primary)">${escHtml(k.tieuDe)}</div>
+        ${k.tuKhoa ? `<div style="font-size:0.75rem;color:#0f766e;margin-top:2px">🔑 Từ khóa: ${escHtml(k.tuKhoa)}</div>` : ''}
+        <div style="font-size:0.79rem;color:var(--text-secondary);background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:6px 8px;margin-top:5px;white-space:pre-wrap">${escHtml(k.noiDung)}</div>
+        <div style="font-size:0.72rem;color:var(--text-muted);margin-top:3px">Cập nhật: ${escHtml(k.capNhatLuc || '')} ${k.nguoiCapNhat ? '· ' + escHtml(k.nguoiCapNhat) : ''}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="openBotKbModal('${escJs(k.id)}')">Sửa</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteBotKbUI('${escJs(k.id)}')">Xoá</button>
+      </div>
+    </div>`).join('');
+}
+
+function openBotKbModal(kbId) {
+  const item = kbId ? (State.botKnowledge || []).find(x => x.id === kbId) : null;
+  const fields = State.botKbFields?.length ? State.botKbFields : ['Báo cáo & Phương hướng', 'Khám chữa bệnh BHYT', 'Tiêm chủng mở rộng', 'Bệnh không lây nhiễm', 'Truyền thông GDSK', 'An toàn thực phẩm / Môi trường', 'Hành chính / Lịch trực / Nội quy', 'Số liệu trạm / Chỉ tiêu', 'Lĩnh vực khác'];
+  const fOpts = fields.map(f => `<option value="${escHtml(f)}" ${(item?.linhVuc || fields[0]) === f ? 'selected' : ''}>${escHtml(f)}</option>`).join('');
+  openModal(`
+    <div class="modal-title">${item ? '✏️ Sửa kiến thức Bot' : '➕ Thêm kiến thức / Số liệu nền cho Bot'}</div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Lĩnh vực</label>
+        <select id="kb-m-field" class="form-control">${fOpts}</select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Trạng thái</label>
+        <select id="kb-m-on" class="form-control">
+          <option value="BAT" ${item?.enabled !== false ? 'selected' : ''}>🟢 Bật</option>
+          <option value="TAT" ${item?.enabled === false ? 'selected' : ''}>⚪ Tắt</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tiêu đề ngắn <span style="color:var(--danger)">*</span></label>
+      <input type="text" id="kb-m-title" class="form-control" value="${escHtml(item?.tieuDe || '')}" placeholder="VD: Chỉ tiêu tiêm chủng Quý IV/2026 hoặc Lịch trực Tết">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Từ khóa nhận diện (cách nhau bởi dấu phẩy)</label>
+      <input type="text" id="kb-m-kw" class="form-control" value="${escHtml(item?.tuKhoa || '')}" placeholder="VD: chi tieu tiem chung, tcmr, lich truc">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nội dung chuẩn để Bot dựa vào trả lời <span style="color:var(--danger)">*</span></label>
+      <textarea id="kb-m-content" class="form-control" rows="5" placeholder="Nhập đúng số liệu, quy định, hướng dẫn thực tế của Trạm...">${escHtml(item?.noiDung || '')}</textarea>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" onclick="closeModal()">Huỷ</button>
+      <button type="button" class="btn btn-primary" onclick="saveBotKbModal('${escJs(item?.id || '')}')">💾 Lưu kiến thức</button>
+    </div>
+  `);
+}
+
+async function saveBotKbModal(kbId) {
+  const payload = {
+    id: kbId || '',
+    linhVuc: document.getElementById('kb-m-field')?.value || 'Lĩnh vực khác',
+    batTat: document.getElementById('kb-m-on')?.value || 'BAT',
+    tieuDe: document.getElementById('kb-m-title')?.value?.trim() || '',
+    tuKhoa: document.getElementById('kb-m-kw')?.value?.trim() || '',
+    noiDung: document.getElementById('kb-m-content')?.value?.trim() || ''
+  };
+  if (!payload.tieuDe || !payload.noiDung) {
+    showToast('Vui lòng nhập Tiêu đề và Nội dung.', 'warning');
+    return;
+  }
+  try {
+    const res = await GAS.call('adminSaveBotKnowledge', State.token, payload);
+    showToast(res.message, res.success ? 'success' : 'error');
+    if (res.success) {
+      closeModal();
+      State.botKnowledge = res.items || [];
+      renderBotKnowledgeUI();
+    }
+  } catch { showToast('Lỗi lưu kiến thức.', 'error'); }
+}
+
+async function deleteBotKbUI(kbId) {
+  if (!confirm('Xoá mục kiến thức này khỏi Bot?')) return;
+  try {
+    const res = await GAS.call('adminDeleteBotKnowledge', State.token, kbId);
+    showToast(res.message, res.success ? 'success' : 'error');
+    if (res.success) {
+      State.botKnowledge = res.items || [];
+      renderBotKnowledgeUI();
+    }
+  } catch { showToast('Lỗi xoá kiến thức.', 'error'); }
+}
+
+async function loadQuestionLogsUI() {
+  const el = document.getElementById('qlog-list');
+  const sumEl = document.getElementById('qlog-summary');
+  const f = document.getElementById('qlog-filter')?.value || '';
+  try {
+    const res = await GAS.callWithRetry('adminGetQuestionLogs', [State.token, f]);
+    if (!res.success) { if (el) el.innerHTML = `<div class="empty-state">${escHtml(res.message)}</div>`; return; }
+    State.questionLogs = res.logs || [];
+    if (res.fields) _populateKbFieldSelects(res.fields);
+    const s = res.summary || { total: 0, choAdmin: 0, daTraLoi: 0, daXuLy: 0 };
+    if (sumEl) {
+      sumEl.innerHTML = `
+        <span class="badge badge-info">Tổng: ${s.total}</span>
+        <span class="badge badge-warning">⚠️ Chờ Admin bổ sung: ${s.choAdmin}</span>
+        <span class="badge badge-success">✅ Đã tự trả lời: ${s.daTraLoi}</span>
+        <span class="badge badge-muted">☑️ Admin đã xử lý: ${s.daXuLy}</span>`;
+    }
+    renderQuestionLogsUI();
+  } catch {
+    if (el) el.innerHTML = '<div class="empty-state">Lỗi tải nhật ký câu hỏi Bot.</div>';
+  }
+}
+
+function renderQuestionLogsUI() {
+  const el = document.getElementById('qlog-list');
+  if (!el) return;
+  const logs = State.questionLogs || [];
+  if (!logs.length) {
+    el.innerHTML = '<div class="empty-state">Chưa có câu hỏi nào được ghi nhận ở bộ lọc hiện tại.</div>';
+    return;
+  }
+  const kenhLbl = { NHOM_ZALO: '💬 Nhóm Zalo', CHAT_RIENG: '🔒 Nhắn riêng 1-1', THU_NGHIEM: '🧪 Bản nháp' };
+  el.innerHTML = logs.map((l, idx) => `
+    <div class="item-row" style="align-items:flex-start;flex-direction:column;gap:6px">
+      <div style="display:flex;justify-content:space-between;width:100%;flex-wrap:wrap;gap:6px;align-items:center">
+        <div>
+          <strong>${escHtml(l.nguoiHoi)}</strong> · <span style="font-size:0.78rem;color:var(--text-muted)">${escHtml(kenhLbl[l.kenh] || l.kenh)} · ${escHtml(l.thoiGian)}</span>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <span class="badge badge-info">${escHtml(l.linhVuc || 'Chung')}</span>
+          ${l.trangThai === 'DA_XU_LY'
+            ? '<span class="badge badge-success">☑️ Đã xử lý</span>'
+            : (l.coCanCu ? '<span class="badge badge-success">✅ Có căn cứ</span>' : '<span class="badge badge-warning">⚠️ Chưa có dữ liệu</span>')}
+        </div>
+      </div>
+      <div style="font-size:0.84rem;color:var(--text-primary);font-weight:600">❓ ${escHtml(l.cauHoi)}</div>
+      <div style="font-size:0.79rem;color:var(--text-secondary);background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:6px 8px;width:100%;white-space:pre-wrap">${escHtml(l.traLoi)}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn btn-purple btn-sm" onclick="openResolveLogModal(${idx})">✍️ Trả lời &amp; Nạp kiến thức Bot</button>
+      </div>
+    </div>`).join('');
+}
+
+function openResolveLogModal(idx) {
+  const l = (State.questionLogs || [])[idx];
+  if (!l) return;
+  const fields = State.botKbFields?.length ? State.botKbFields : ['Báo cáo & Phương hướng', 'Khám chữa bệnh BHYT', 'Tiêm chủng mở rộng', 'Bệnh không lây nhiễm', 'Truyền thông GDSK', 'An toàn thực phẩm / Môi trường', 'Hành chính / Lịch trực / Nội quy', 'Số liệu trạm / Chỉ tiêu', 'Lĩnh vực khác'];
+  const fOpts = fields.map(f => `<option value="${escHtml(f)}" ${(l.linhVuc === f) ? 'selected' : ''}>${escHtml(f)}</option>`).join('');
+  const matchedEmp = (State.employees || []).find(e => e.name === l.nguoiHoi)?.name || '';
+  const empOpts = '<option value="">-- Không gửi lời nhắn App --</option>'
+    + (State.employees || []).map(e => `<option value="${escHtml(e.name)}" ${e.name === matchedEmp ? 'selected' : ''}>${escHtml(e.name)}</option>`).join('');
+
+  openModal(`
+    <div class="modal-title">✍️ Xử lý câu hỏi &amp; Bổ sung kiến thức cho Bot</div>
+    <div class="box-purple" style="font-size:0.8rem;margin-bottom:10px">
+      <strong>${escHtml(l.nguoiHoi)}</strong> (${escHtml(l.thoiGian)}):<br>
+      ❓ ${escHtml(l.cauHoi)}
+    </div>
+    <div class="form-group">
+      <label class="form-label">Câu trả lời chính thức của Admin</label>
+      <textarea id="rlog-ans" class="form-control" rows="4" placeholder="Nhập thông tin/số liệu chính xác để trả lời và dạy cho Bot..."></textarea>
+    </div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px;margin-bottom:10px">
+      <label style="display:flex;align-items:center;gap:6px;font-weight:700;color:#166534;margin-bottom:8px;cursor:pointer">
+        <input type="checkbox" id="rlog-save-kb" checked> 📚 Lưu câu trả lời này vào Kho Kiến thức Bot (lần sau Bot tự trả lời)
+      </label>
+      <div class="grid-2">
+        <div class="form-group" style="margin-bottom:6px">
+          <label class="form-label">Lĩnh vực kiến thức</label>
+          <select id="rlog-kb-field" class="form-control">${fOpts}</select>
+        </div>
+        <div class="form-group" style="margin-bottom:6px">
+          <label class="form-label">Từ khóa tìm nhanh</label>
+          <input type="text" id="rlog-kb-kw" class="form-control" placeholder="VD: chi tieu, binh oxy...">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Tiêu đề mục kiến thức</label>
+        <input type="text" id="rlog-kb-title" class="form-control" value="${escHtml(l.cauHoi.substring(0, 90))}">
+      </div>
+    </div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px;margin-bottom:10px">
+      <label style="display:flex;align-items:center;gap:6px;font-weight:700;color:#1e40af;margin-bottom:6px;cursor:pointer">
+        <input type="checkbox" id="rlog-send-ln" ${matchedEmp ? 'checked' : ''}> 💌 Đồng thời gửi Lời nhắn riêng trên App cho nhân viên này
+      </label>
+      <select id="rlog-ln-nv" class="form-control">${empOpts}</select>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" onclick="closeModal()">Huỷ</button>
+      <button type="button" class="btn btn-primary" onclick="submitResolveLogModal('${escJs(l.id)}')">✅ Lưu xử lý</button>
+    </div>
+  `);
+}
+
+async function submitResolveLogModal(logId) {
+  const ans = document.getElementById('rlog-ans')?.value?.trim() || '';
+  const saveToKb = Boolean(document.getElementById('rlog-save-kb')?.checked);
+  const sendLoiNhan = Boolean(document.getElementById('rlog-send-ln')?.checked);
+  const kbTitle = document.getElementById('rlog-kb-title')?.value?.trim() || '';
+  if (saveToKb && (!ans || !kbTitle)) {
+    showToast('Vui lòng nhập Câu trả lời & Tiêu đề để lưu vào Kho Kiến thức Bot.', 'warning');
+    return;
+  }
+  try {
+    const res = await GAS.call('adminResolveQuestionLog', State.token, {
+      logId,
+      adminAnswer: ans,
+      saveToKb,
+      kbField: document.getElementById('rlog-kb-field')?.value || 'Lĩnh vực khác',
+      kbTitle,
+      kbContent: ans,
+      kbKeywords: document.getElementById('rlog-kb-kw')?.value?.trim() || '',
+      sendLoiNhan,
+      nhanVienNhan: document.getElementById('rlog-ln-nv')?.value || '',
+      loiNhanNoiDung: ans ? ('Phản hồi câu hỏi của bạn: ' + ans) : '',
+      filterStatus: document.getElementById('qlog-filter')?.value || ''
+    });
+    showToast(res.message, res.success ? 'success' : 'error', 4000);
+    if (res.success) {
+      closeModal();
+      State.questionLogs = res.logs || [];
+      if (res.kbItems) State.botKnowledge = res.kbItems;
+      loadQuestionLogsUI();
+      renderBotKnowledgeUI();
+    }
+  } catch { showToast('Lỗi lưu xử lý câu hỏi.', 'error'); }
+}
+
+async function loadZaloMappingsUI() {
+  const el = document.getElementById('zalo-map-list');
+  try {
+    const res = await GAS.callWithRetry('adminGetZaloUserMappings', [State.token]);
+    if (!res.success) return;
+    State.zaloMappings = res.mappings || [];
+    renderZaloMappingsUI();
+  } catch {
+    if (el) el.innerHTML = '<div class="empty-state">Lỗi tải danh sách ghép nick Zalo.</div>';
+  }
+}
+
+function renderZaloMappingsUI() {
+  const el = document.getElementById('zalo-map-list');
+  if (!el) return;
+  const list = State.zaloMappings || [];
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state">Chưa có nick ghép thủ công (khi nhắn riêng, nhân viên chỉ cần gõ <code>Tôi là [Họ tên]</code> là tự lưu vào đây).</div>';
+    return;
+  }
+  el.innerHTML = list.map((m, idx) => `
+    <div class="item-row">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;color:var(--text-primary)">${escHtml(m.hoTenNhanVien)}</div>
+        <div style="font-size:0.78rem;color:var(--text-muted)">
+          Nick Zalo: <strong>${escHtml(m.tenZalo || '(Theo ID)')}</strong>
+          ${m.zaloKey ? ` · Key: <code>${escHtml(m.zaloKey)}</code>` : ''}
+        </div>
+      </div>
+      <div style="display:flex;gap:4px">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="openZaloMapModal(${idx})">Sửa</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteZaloMapUI(${m.rowIndex})">Xoá</button>
+      </div>
+    </div>`).join('');
+}
+
+function openZaloMapModal(idx) {
+  const m = (typeof idx === 'number') ? State.zaloMappings?.[idx] : null;
+  const empOpts = '<option value="">-- Chọn nhân viên --</option>'
+    + (State.employees || []).map(e => `<option value="${escHtml(e.name)}" ${m?.hoTenNhanVien === e.name ? 'selected' : ''}>${escHtml(e.name)}</option>`).join('');
+  openModal(`
+    <div class="modal-title">${m ? '✏️ Sửa ghép nick Zalo' : '➕ Ghép nick Zalo ↔ Nhân viên'}</div>
+    <div class="form-group">
+      <label class="form-label">Nhân viên chính thức trong App <span style="color:var(--danger)">*</span></label>
+      <select id="zmap-nv" class="form-control">${empOpts}</select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tên hiển thị / Biệt danh trên Zalo <span style="color:var(--danger)">*</span></label>
+      <input type="text" id="zmap-tz" class="form-control" value="${escHtml(m?.tenZalo || '')}" placeholder="VD: Duyên Thái, Cô Phượng Y tế...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Zalo User Key / Chat riêng ID (tùy chọn, Bot tự điền khi nhắn riêng)</label>
+      <input type="text" id="zmap-key" class="form-control" value="${escHtml(m?.zaloKey || '')}" placeholder="Để trống nếu ghép theo Tên hiển thị Zalo">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" onclick="closeModal()">Huỷ</button>
+      <button type="button" class="btn btn-primary" onclick="saveZaloMapModal(${m?.rowIndex || 0}, '${escJs(m?.chatIdRieng || '')}')">💾 Lưu ghép nick</button>
+    </div>
+  `);
+}
+
+async function saveZaloMapModal(rowIndex, chatIdRieng) {
+  const hoTenNhanVien = document.getElementById('zmap-nv')?.value || '';
+  const tenZalo = document.getElementById('zmap-tz')?.value?.trim() || '';
+  const zaloKey = document.getElementById('zmap-key')?.value?.trim() || '';
+  if (!hoTenNhanVien || (!tenZalo && !zaloKey)) {
+    showToast('Vui lòng chọn Nhân viên và nhập Tên Zalo.', 'warning');
+    return;
+  }
+  try {
+    const res = await GAS.call('adminSaveZaloUserMapping', State.token, {
+      action: 'SAVE', rowIndex, hoTenNhanVien, tenZalo, zaloKey, chatIdRieng
+    });
+    showToast(res.message, res.success ? 'success' : 'error');
+    if (res.success) {
+      closeModal();
+      State.zaloMappings = res.mappings || [];
+      renderZaloMappingsUI();
+    }
+  } catch { showToast('Lỗi lưu ghép nick Zalo.', 'error'); }
+}
+
+async function deleteZaloMapUI(rowIndex) {
+  if (!confirm('Xoá liên kết nick Zalo này?')) return;
+  try {
+    const res = await GAS.call('adminSaveZaloUserMapping', State.token, { action: 'DELETE', rowIndex });
+    showToast(res.message, res.success ? 'success' : 'error');
+    if (res.success) {
+      State.zaloMappings = res.mappings || [];
+      renderZaloMappingsUI();
+    }
+  } catch { showToast('Lỗi xoá ghép nick.', 'error'); }
 }
 
 async function adminRunMigration()   { try { const r = await GAS.call('migrateToV3', State.token); showToast(r.message, r.success?'success':'error', 4500); } catch { showToast('Lỗi migration.', 'error'); } }
