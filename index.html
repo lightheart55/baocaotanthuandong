@@ -957,6 +957,22 @@
             </div>
           </div>
 
+          <div class="form-group" style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:10px">
+            <label class="form-label" style="color:#4c1d95">📩 Zalo riêng của Admin nhận báo khi thiếu dữ liệu (`chat_id` 1-1)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input type="text" id="zalo-admin-chat-id" class="form-control" style="flex:1;min-width:180px" placeholder="Mở chat 1-1 nhắn Bot 1 chữ 'chào' rồi bấm nút bên cạnh">
+              <button type="button" class="btn btn-purple btn-sm" onclick="zaloUseLastPrivateChat()">👤 Gắn Zalo riêng vừa nhắn</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="zaloTestAdminSendUI()">📨 Thử nhắn riêng Admin</button>
+            </div>
+            <div id="zalo-last-priv-box" style="margin-top:6px;font-size:0.76rem;color:#5b21b6;display:none"></div>
+            <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:0.77rem;color:#475569;cursor:pointer">
+              <input type="checkbox" id="zalo-admin-alert-247"> Gửi báo riêng Admin ngay 24/7 (nếu tắt sẽ tuân thủ giờ yên tĩnh 07:00–11:29 &amp; 13:30–21:29)
+            </label>
+            <div style="font-size:0.74rem;color:var(--text-muted);margin-top:4px;line-height:1.4">
+              Mẹo: Nền tảng Zalo Bot không tự kết bạn bằng SĐT (<code>0939942781</code>). Anh chỉ cần mở Zalo cá nhân nhắn riêng 1 tin <code>chào</code> cho <strong>@Bot ĐYT TTĐ</strong>, sau đó bấm <strong>👤 Gắn Zalo riêng vừa nhắn</strong> rồi bấm Lưu là Bot báo thẳng về Zalo anh!
+            </div>
+          </div>
+
           <div class="toggle-row">
             <div><div style="font-weight:700">Bật gửi thông báo qua Zalo Bot</div></div>
             <label class="toggle"><input type="checkbox" id="zalo-enabled" checked><span class="toggle-slider"></span></label>
@@ -1154,7 +1170,21 @@
             </div>
           </div>
           <div class="alert-info" style="margin-top:8px;font-size:0.8rem">
-            Bot chỉ trả lời các câu hỏi chuyên môn/chỉ tiêu dựa trên <strong>Bài báo cáo thật</strong> và các mục đang <strong>Bật</strong> tại đây. Nếu không có dữ liệu, Bot sẽ từ chối đoán và ghi nhận lên mục <strong>Tâm tư &amp; Câu hỏi</strong> ở trên.
+            Bot chỉ trả lời các câu hỏi chuyên môn/chỉ tiêu dựa trên <strong>Bài báo cáo thật</strong> và các mục đang <strong>Bật</strong> tại đây. Anh không cần gõ từng cột A→H — dùng ô <strong>✨ Nhập nhanh bằng AI</strong> bên dưới để dán thô văn bản/bảng số liệu.
+          </div>
+          <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:12px;margin-top:10px;margin-bottom:10px">
+            <div style="font-weight:800;color:#0f766e;margin-bottom:6px">✨ Nhập nhanh bằng AI (Chỉ cần dán 1 cục văn bản / bảng số — AI tự tính &amp; tách cột A→H)</div>
+            <div class="grid-2" style="margin-bottom:6px">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Chọn sẵn lĩnh vực (hoặc để AI tự phân loại)</label>
+                <select id="kb-ai-field" class="form-control"><option value="">-- AI tự nhận diện lĩnh vực --</option></select>
+              </div>
+              <div style="display:flex;align-items:flex-end">
+                <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-kb-ai-parse" onclick="kbAiParseUI()">🤖 AI tự tính toán &amp; điền cột (Xem nháp)</button>
+              </div>
+            </div>
+            <textarea id="kb-ai-raw" class="form-control" rows="4" placeholder="Dán nguyên văn công văn, tin nhắn Zalo, bảng số liệu Excel (VD: số mũi tiêm từng tuần, danh sách lịch trực Tết, số bình oxy...) vào đây..."></textarea>
+            <div id="kb-ai-preview" style="display:none;margin-top:10px"></div>
           </div>
           <div id="bot-kb-list" style="margin-top:8px"><div class="empty-state">Đang tải kho kiến thức...</div></div>
         </div>
@@ -1362,7 +1392,8 @@ const _READ_ONLY_FNS = new Set([
 ]);
 
 const _UPLOAD_FNS = new Set([
-  'reportUploadFile', 'financeUpload', 'meetingCreate', 'meetingUpdate', 'syncBaoCaoToDocs', 'submitReport', 'adminTestScoreReport', 'adminTestZaloReply'
+  'reportUploadFile', 'financeUpload', 'meetingCreate', 'meetingUpdate', 'syncBaoCaoToDocs', 'submitReport', 'adminTestScoreReport', 'adminTestZaloReply',
+  'adminAiParseKnowledge', 'adminSaveBotKnowledgeBatch', 'adminDraftAnswerForQuestion'
 ]);
 
 const GAS = {
@@ -1438,7 +1469,7 @@ const State = {
 };
 
 const Cache = {
-  KEY: 'tyt_v48_',
+  KEY: 'tyt_v49_',
   TTL: { shell: 10 * 60 * 1000, bundle: 3 * 60 * 1000, periods: 60 * 60 * 1000 },
   get(key) {
     try {
@@ -3016,9 +3047,14 @@ async function loadZaloStatusUI() {
     box.innerHTML = `
       • <strong>Token Bot:</strong> ${res.hasToken ? '<span style="color:#059669">✅ Đã lưu an toàn trên GAS</span>' : '<span style="color:#dc2626">❌ Chưa có</span>'}<br>
       • <strong>Nhóm nhận tin hiện tại:</strong> ${cfg.zalo_group_id ? '<code>' + escHtml(cfg.zalo_group_id) + '</code>' : '<span style="color:#d97706">Chưa gắn (hãy tag @Bot ĐYT TTĐ trong nhóm Zalo)</span>'}<br>
+      • <strong>Zalo riêng báo Admin:</strong> ${cfg.zalo_admin_chat_id ? '<code>' + escHtml(cfg.zalo_admin_chat_id) + '</code> <span style="color:#059669">✅ Đã gắn</span>' : '<span style="color:#64748b">Chưa gắn (không bắt buộc)</span>'}<br>
       • <strong>Webhook 2 chiều:</strong> <code>${escHtml(res.webhookUrl)}</code>`;
 
     document.getElementById('zalo-group-id').value     = cfg.zalo_group_id || '';
+    const admIdEl = document.getElementById('zalo-admin-chat-id');
+    if (admIdEl) admIdEl.value = cfg.zalo_admin_chat_id || '';
+    const adm247El = document.getElementById('zalo-admin-alert-247');
+    if (adm247El) adm247El.checked = (cfg.zalo_admin_alert_247 === true);
     document.getElementById('zalo-enabled').checked    = cfg.zalo_enabled !== false;
     document.getElementById('zalo-on-submit').checked  = cfg.zalo_on_submit !== false;
     document.getElementById('zalo-on-remind').checked  = cfg.zalo_on_remind !== false;
@@ -3039,6 +3075,15 @@ async function loadZaloStatusUI() {
       </div>`;
     } else {
       lcBox.style.display = 'none';
+    }
+    const lpBox = document.getElementById('zalo-last-priv-box');
+    if (lpBox) {
+      if (res.lastPrivateChat?.id) {
+        lpBox.style.display = '';
+        lpBox.innerHTML = `Tin nhắn riêng 1-1 gần nhất: <strong>${escHtml(res.lastPrivateChat.sender)}</strong> (<code>${escHtml(res.lastPrivateChat.id)}</code>) lúc ${escHtml(res.lastPrivateChat.time)}`;
+      } else {
+        lpBox.style.display = 'none';
+      }
     }
     if (res.sheetUrl) {
       const sl = document.getElementById('zalo-sheet-link');
@@ -3173,10 +3218,31 @@ function zaloUseLastChat() {
   showToast('Đã điền ID nhóm: ' + id + '. Bấm "Lưu cấu hình Zalo" để lưu!', 'info', 4000);
 }
 
+function zaloUseLastPrivateChat() {
+  const lp = State.zaloState?.lastPrivateChat || (State.zaloState?.lastChat?.chatType === 'PRIVATE' ? State.zaloState.lastChat : null);
+  if (!lp || !lp.id) {
+    showToast('Chưa ghi nhận tin nhắn riêng 1-1 nào! Hãy mở Zalo nhắn 1 chữ "chào" cho @Bot ĐYT TTĐ rồi bấm Tải lại.', 'warning', 4500);
+    loadZaloStatusUI();
+    return;
+  }
+  const el = document.getElementById('zalo-admin-chat-id');
+  if (el) el.value = lp.id;
+  showToast('Đã điền Chat ID riêng từ "' + lp.sender + '". Nhớ bấm "Lưu cấu hình Zalo"!', 'info', 4000);
+}
+
+async function zaloTestAdminSendUI() {
+  try {
+    const res = await GAS.call('zaloTestSend', State.token, '', 'ADMIN');
+    showToast(res.message, res.success ? 'success' : 'error', 4500);
+  } catch { showToast('Lỗi gửi tin thử Zalo riêng.', 'error'); }
+}
+
 async function zaloSaveSettingsUI() {
   try {
     const res = await GAS.call('zaloSaveSettings', State.token, {
       zalo_group_id:   document.getElementById('zalo-group-id').value.trim(),
+      zalo_admin_chat_id: document.getElementById('zalo-admin-chat-id')?.value?.trim() || '',
+      zalo_admin_alert_247: Boolean(document.getElementById('zalo-admin-alert-247')?.checked),
       zalo_enabled:    document.getElementById('zalo-enabled').checked,
       zalo_on_submit:  document.getElementById('zalo-on-submit').checked,
       zalo_on_remind:  document.getElementById('zalo-on-remind').checked,
@@ -3411,11 +3477,11 @@ async function adminTestZaloReplyUI() {
 function _populateKbFieldSelects(fields) {
   State.botKbFields = fields || State.botKbFields || [];
   const fList = State.botKbFields;
-  ['test-reply-field', 'kb-filter-field'].forEach((id, idx) => {
+  ['test-reply-field', 'kb-filter-field', 'kb-ai-field'].forEach((id, idx) => {
     const sel = document.getElementById(id);
     if (!sel) return;
     const cur = sel.value;
-    const defLabel = idx === 0 ? '-- Tự nhận diện theo câu hỏi --' : '-- Tất cả lĩnh vực --';
+    const defLabel = idx === 0 ? '-- Tự nhận diện theo câu hỏi --' : (idx === 1 ? '-- Tất cả lĩnh vực --' : '-- AI tự nhận diện lĩnh vực --');
     sel.innerHTML = `<option value="">${defLabel}</option>` + fList.map(f => `<option value="${escHtml(f)}">${escHtml(f)}</option>`).join('');
     if (cur) sel.value = cur;
   });
@@ -3536,6 +3602,89 @@ async function deleteBotKbUI(kbId) {
   } catch { showToast('Lỗi xoá kiến thức.', 'error'); }
 }
 
+async function kbAiParseUI() {
+  const rawText = document.getElementById('kb-ai-raw')?.value?.trim() || '';
+  const defaultField = document.getElementById('kb-ai-field')?.value || '';
+  const btn = document.getElementById('btn-kb-ai-parse');
+  const prev = document.getElementById('kb-ai-preview');
+  if (!rawText || rawText.length < 6) {
+    showToast('Vui lòng dán đoạn văn bản, tin nhắn hoặc bảng số liệu vào ô trước.', 'warning');
+    return;
+  }
+  if (btn) { btn.classList.add('btn-loading'); btn.disabled = true; }
+  try {
+    const res = await GAS.call('adminAiParseKnowledge', State.token, rawText, defaultField, document.getElementById('gemini-model')?.value);
+    if (!res.success) { showToast(res.message, 'error'); return; }
+    State.kbAiDrafts = res.items || [];
+    renderKbAiPreviewUI(res.modelUsed || '');
+    showToast(res.message, 'success', 4000);
+  } catch (e) {
+    showToast(e.message || 'Lỗi AI tách cột.', 'error');
+  } finally {
+    if (btn) { btn.classList.remove('btn-loading'); btn.disabled = false; }
+  }
+}
+
+function renderKbAiPreviewUI(modelUsed) {
+  const prev = document.getElementById('kb-ai-preview');
+  const list = State.kbAiDrafts || [];
+  if (!prev) return;
+  if (!list.length) { prev.style.display = 'none'; prev.innerHTML = ''; return; }
+  const fields = State.botKbFields?.length ? State.botKbFields : ['Báo cáo & Phương hướng', 'Khám chữa bệnh BHYT', 'Tiêm chủng mở rộng', 'Bệnh không lây nhiễm', 'Truyền thông GDSK', 'An toàn thực phẩm / Môi trường', 'Hành chính / Lịch trực / Nội quy', 'Số liệu trạm / Chỉ tiêu', 'Lĩnh vực khác'];
+  prev.style.display = '';
+  prev.innerHTML = `
+    <div style="font-weight:700;color:#0f766e;margin-bottom:6px">📋 Xem nháp AI đã tách (${list.length} mục${modelUsed ? ' · ' + escHtml(modelUsed) : ''}) — anh có thể sửa nhanh trước khi lưu:</div>
+    ${list.map((it, idx) => `
+      <div style="background:#fff;border:1px solid #99f6e4;border-radius:8px;padding:10px;margin-bottom:8px">
+        <div class="grid-2" style="margin-bottom:6px">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Lĩnh vực (Cột B)</label>
+            <select id="kba-f-${idx}" class="form-control">${fields.map(f => `<option value="${escHtml(f)}" ${f === it.linhVuc ? 'selected' : ''}>${escHtml(f)}</option>`).join('')}</select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Từ khóa tìm nhanh (Cột E)</label>
+            <input type="text" id="kba-k-${idx}" class="form-control" value="${escHtml(it.tuKhoa || '')}">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:6px">
+          <label class="form-label">Tiêu đề (Cột C)</label>
+          <input type="text" id="kba-t-${idx}" class="form-control" value="${escHtml(it.tieuDe || '')}">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Nội dung chuẩn (Cột D)</label>
+          <textarea id="kba-n-${idx}" class="form-control" rows="3">${escHtml(it.noiDung || '')}</textarea>
+        </div>
+      </div>`).join('')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-primary btn-sm" onclick="kbAiSaveBatchUI()">💾 Lưu tất cả ${list.length} mục vào Kho_Kien_Thuc_Bot</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="State.kbAiDrafts=[];renderKbAiPreviewUI('')">Huỷ nháp</button>
+    </div>`;
+}
+
+async function kbAiSaveBatchUI() {
+  const drafts = State.kbAiDrafts || [];
+  if (!drafts.length) return;
+  const toSave = drafts.map((_, idx) => ({
+    linhVuc: document.getElementById('kba-f-' + idx)?.value || 'Lĩnh vực khác',
+    tieuDe:  document.getElementById('kba-t-' + idx)?.value?.trim() || '',
+    tuKhoa:  document.getElementById('kba-k-' + idx)?.value?.trim() || '',
+    noiDung: document.getElementById('kba-n-' + idx)?.value?.trim() || '',
+    batTat:  'BAT'
+  })).filter(x => x.tieuDe && x.noiDung);
+  if (!toSave.length) { showToast('Không có mục hợp lệ để lưu.', 'warning'); return; }
+  try {
+    const res = await GAS.call('adminSaveBotKnowledgeBatch', State.token, toSave);
+    showToast(res.message, res.success ? 'success' : 'error', 4000);
+    if (res.success) {
+      State.botKnowledge = res.items || [];
+      State.kbAiDrafts = [];
+      renderKbAiPreviewUI('');
+      document.getElementById('kb-ai-raw').value = '';
+      renderBotKnowledgeUI();
+    }
+  } catch { showToast('Lỗi lưu hàng loạt vào Kho Kiến thức.', 'error'); }
+}
+
 async function loadQuestionLogsUI() {
   const el = document.getElementById('qlog-list');
   const sumEl = document.getElementById('qlog-summary');
@@ -3592,63 +3741,136 @@ function renderQuestionLogsUI() {
 function openResolveLogModal(idx) {
   const l = (State.questionLogs || [])[idx];
   if (!l) return;
+  State.resolvingLog = l;
   const fields = State.botKbFields?.length ? State.botKbFields : ['Báo cáo & Phương hướng', 'Khám chữa bệnh BHYT', 'Tiêm chủng mở rộng', 'Bệnh không lây nhiễm', 'Truyền thông GDSK', 'An toàn thực phẩm / Môi trường', 'Hành chính / Lịch trực / Nội quy', 'Số liệu trạm / Chỉ tiêu', 'Lĩnh vực khác'];
   const fOpts = fields.map(f => `<option value="${escHtml(f)}" ${(l.linhVuc === f) ? 'selected' : ''}>${escHtml(f)}</option>`).join('');
   const matchedEmp = (State.employees || []).find(e => e.name === l.nguoiHoi)?.name || '';
   const empOpts = '<option value="">-- Không gửi lời nhắn App --</option>'
     + (State.employees || []).map(e => `<option value="${escHtml(e.name)}" ${e.name === matchedEmp ? 'selected' : ''}>${escHtml(e.name)}</option>`).join('');
+  const hasPrivZalo = Boolean(l.privateChatId);
+  const isGrpZalo = (l.kenh === 'NHOM_ZALO' && l.chatId);
 
   openModal(`
-    <div class="modal-title">✍️ Xử lý câu hỏi &amp; Bổ sung kiến thức cho Bot</div>
+    <div class="modal-title">✍️ Cập nhật kiến thức &amp; Trả lời lại nhân viên</div>
     <div class="box-purple" style="font-size:0.8rem;margin-bottom:10px">
       <strong>${escHtml(l.nguoiHoi)}</strong> (${escHtml(l.thoiGian)}):<br>
       ❓ ${escHtml(l.cauHoi)}
     </div>
-    <div class="form-group">
-      <label class="form-label">Câu trả lời chính thức của Admin</label>
-      <textarea id="rlog-ans" class="form-control" rows="4" placeholder="Nhập thông tin/số liệu chính xác để trả lời và dạy cho Bot..."></textarea>
+
+    <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:10px;margin-bottom:10px">
+      <label class="form-label" style="color:#0f766e">Bước 1: Dán thông tin / số liệu thô anh vừa hỏi được</label>
+      <textarea id="rlog-raw-info" class="form-control" rows="3" placeholder="VD: Bình oxy còn 4 bình đầy. Tết Dương lịch 2027 nghỉ ngày 01/01/2027 (Thứ 6), trực 24/24 theo phân công..."></textarea>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-rlog-draft" style="margin-top:6px" onclick="draftAnswerForLogUI()">🤖 AI tự tính &amp; Làm nháp trả lời ${escHtml(l.nguoiHoi)}</button>
     </div>
+
+    <div class="form-group">
+      <label class="form-label">Bước 2A: Bản nháp Bot sẽ trả lời cho ${escHtml(l.nguoiHoi)} (khách quan, không nhắc tên Admin)</label>
+      <textarea id="rlog-ans" class="form-control" rows="4" placeholder="Bấm 'AI tự tính & Làm nháp' ở trên hoặc tự gõ câu trả lời..."></textarea>
+    </div>
+
     <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px;margin-bottom:10px">
       <label style="display:flex;align-items:center;gap:6px;font-weight:700;color:#166534;margin-bottom:8px;cursor:pointer">
-        <input type="checkbox" id="rlog-save-kb" checked> 📚 Lưu câu trả lời này vào Kho Kiến thức Bot (lần sau Bot tự trả lời)
+        <input type="checkbox" id="rlog-save-kb" checked> Bước 2B: Lưu thành 1 mục trong Kho Kiến thức Bot (tự điền cột A→H)
       </label>
       <div class="grid-2">
         <div class="form-group" style="margin-bottom:6px">
-          <label class="form-label">Lĩnh vực kiến thức</label>
+          <label class="form-label">Lĩnh vực</label>
           <select id="rlog-kb-field" class="form-control">${fOpts}</select>
         </div>
         <div class="form-group" style="margin-bottom:6px">
           <label class="form-label">Từ khóa tìm nhanh</label>
-          <input type="text" id="rlog-kb-kw" class="form-control" placeholder="VD: chi tieu, binh oxy...">
+          <input type="text" id="rlog-kb-kw" class="form-control" placeholder="AI tự điền...">
         </div>
       </div>
-      <div class="form-group" style="margin-bottom:0">
+      <div class="form-group" style="margin-bottom:6px">
         <label class="form-label">Tiêu đề mục kiến thức</label>
         <input type="text" id="rlog-kb-title" class="form-control" value="${escHtml(l.cauHoi.substring(0, 90))}">
       </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Nội dung chuẩn lưu Kho_Kien_Thuc_Bot (nếu để trống sẽ lấy theo câu trên)</label>
+        <textarea id="rlog-kb-content" class="form-control" rows="2" placeholder="AI sẽ tách riêng phần kiến thức nền lưu Sheet tại đây..."></textarea>
+      </div>
     </div>
+
     <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px;margin-bottom:10px">
-      <label style="display:flex;align-items:center;gap:6px;font-weight:700;color:#1e40af;margin-bottom:6px;cursor:pointer">
-        <input type="checkbox" id="rlog-send-ln" ${matchedEmp ? 'checked' : ''}> 💌 Đồng thời gửi Lời nhắn riêng trên App cho nhân viên này
+      <div style="font-weight:700;color:#1e40af;margin-bottom:6px;font-size:0.84rem">📤 Gửi câu trả lời vừa duyệt lại cho ${escHtml(l.nguoiHoi)}:</div>
+      ${hasPrivZalo ? `
+        <label style="display:flex;align-items:center;gap:6px;font-weight:600;color:#065f46;margin-bottom:6px;cursor:pointer;font-size:0.82rem">
+          <input type="checkbox" id="rlog-send-zalo-priv" checked> 💬 Gửi thẳng vào Zalo riêng 1-1 cho ${escHtml(l.nguoiHoi)}
+        </label>` : ''}
+      ${isGrpZalo ? `
+        <label style="display:flex;align-items:center;gap:6px;font-weight:600;color:#4c1d95;margin-bottom:6px;cursor:pointer;font-size:0.82rem">
+          <input type="checkbox" id="rlog-send-zalo-grp"> 📢 Trả lời trích dẫn (Reply) lại câu hỏi cũ trên Nhóm Zalo
+        </label>` : ''}
+      <label style="display:flex;align-items:center;gap:6px;font-weight:600;color:#1e40af;margin-bottom:6px;cursor:pointer;font-size:0.82rem">
+        <input type="checkbox" id="rlog-send-ln" ${matchedEmp && !hasPrivZalo ? 'checked' : ''}> 💌 Kèm Lời nhắn riêng trên App (trang chủ nhân viên)
       </label>
       <select id="rlog-ln-nv" class="form-control">${empOpts}</select>
     </div>
+
     <div class="modal-actions">
       <button type="button" class="btn btn-ghost" onclick="closeModal()">Huỷ</button>
-      <button type="button" class="btn btn-primary" onclick="submitResolveLogModal('${escJs(l.id)}')">✅ Lưu xử lý</button>
+      <button type="button" class="btn btn-primary" onclick="submitResolveLogModal('${escJs(l.id)}')">✅ Duyệt Lưu Kiến thức &amp; Trả lời</button>
     </div>
   `);
 }
 
+async function draftAnswerForLogUI() {
+  const l = State.resolvingLog;
+  const rawInfo = document.getElementById('rlog-raw-info')?.value?.trim() || '';
+  if (!rawInfo) {
+    showToast('Vui lòng dán hoặc nhập thông tin thô vào Bước 1 trước.', 'warning');
+    return;
+  }
+  const btn = document.getElementById('btn-rlog-draft');
+  if (btn) { btn.classList.add('btn-loading'); btn.disabled = true; }
+  try {
+    const res = await GAS.call('adminDraftAnswerForQuestion', State.token, {
+      logId: l?.id || '',
+      nguoiHoi: l?.nguoiHoi || '',
+      cauHoi: l?.cauHoi || '',
+      rawInfo,
+      customModel: document.getElementById('gemini-model')?.value
+    });
+    if (!res.success) { showToast(res.message, 'error'); return; }
+    document.getElementById('rlog-ans').value = res.draftReplyToUser || '';
+    document.getElementById('rlog-kb-field').value = res.kbField || 'Lĩnh vực khác';
+    document.getElementById('rlog-kb-title').value = res.kbTitle || '';
+    document.getElementById('rlog-kb-kw').value = res.kbKeywords || '';
+    document.getElementById('rlog-kb-content').value = res.kbContent || '';
+    showToast('Đã tạo nháp xong (' + (res.modelUsed || 'AI') + ')! Anh kiểm tra lại rồi bấm Duyệt.', 'success', 4000);
+  } catch (e) {
+    showToast(e.message || 'Lỗi tạo bản nháp.', 'error');
+  } finally {
+    if (btn) { btn.classList.remove('btn-loading'); btn.disabled = false; }
+  }
+}
+
 async function submitResolveLogModal(logId) {
+  const l = State.resolvingLog || {};
   const ans = document.getElementById('rlog-ans')?.value?.trim() || '';
   const saveToKb = Boolean(document.getElementById('rlog-save-kb')?.checked);
   const sendLoiNhan = Boolean(document.getElementById('rlog-send-ln')?.checked);
+  const sendZaloPriv = Boolean(document.getElementById('rlog-send-zalo-priv')?.checked);
+  const sendZaloGrp = Boolean(document.getElementById('rlog-send-zalo-grp')?.checked);
   const kbTitle = document.getElementById('rlog-kb-title')?.value?.trim() || '';
-  if (saveToKb && (!ans || !kbTitle)) {
-    showToast('Vui lòng nhập Câu trả lời & Tiêu đề để lưu vào Kho Kiến thức Bot.', 'warning');
+  const kbContent = document.getElementById('rlog-kb-content')?.value?.trim() || ans;
+  if (saveToKb && (!kbContent || !kbTitle)) {
+    showToast('Vui lòng bấm AI Làm Nháp hoặc nhập Nội dung & Tiêu đề kiến thức.', 'warning');
     return;
   }
+  let replyChannel = '';
+  let replyToChatId = '';
+  let replyQuoteMsgId = '';
+  if (sendZaloPriv && l.privateChatId) {
+    replyChannel = 'PRIVATE';
+    replyToChatId = l.privateChatId;
+  } else if (sendZaloGrp && l.chatId) {
+    replyChannel = 'GROUP';
+    replyToChatId = l.chatId;
+    replyQuoteMsgId = l.msgId || '';
+  }
+
   try {
     const res = await GAS.call('adminResolveQuestionLog', State.token, {
       logId,
@@ -3656,14 +3878,18 @@ async function submitResolveLogModal(logId) {
       saveToKb,
       kbField: document.getElementById('rlog-kb-field')?.value || 'Lĩnh vực khác',
       kbTitle,
-      kbContent: ans,
+      kbContent,
       kbKeywords: document.getElementById('rlog-kb-kw')?.value?.trim() || '',
       sendLoiNhan,
       nhanVienNhan: document.getElementById('rlog-ln-nv')?.value || '',
-      loiNhanNoiDung: ans ? ('Phản hồi câu hỏi của bạn: ' + ans) : '',
+      loiNhanNoiDung: ans || kbContent,
+      sendZaloReply: Boolean(replyToChatId && ans),
+      replyChannel,
+      replyToChatId,
+      replyQuoteMsgId,
       filterStatus: document.getElementById('qlog-filter')?.value || ''
     });
-    showToast(res.message, res.success ? 'success' : 'error', 4000);
+    showToast(res.message, res.success ? 'success' : 'error', 5000);
     if (res.success) {
       closeModal();
       State.questionLogs = res.logs || [];
